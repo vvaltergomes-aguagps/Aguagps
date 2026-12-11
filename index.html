@@ -50,7 +50,13 @@ small{color:#65756d}
 </section>
 <section class="card">
 <h2>Pesquisar</h2>
-<input id="search" type="search" placeholder="N.º consumidor, contador, nome, rua, localidade ou ramal">
+<select id="searchField">
+  <option value="consumidor">Número de consumidor</option>
+  <option value="contador">Número de contador</option>
+  <option value="nif">NIF</option>
+  <option value="telefone">Telefone</option>
+</select>
+<input id="search" type="search" placeholder="Introduz o valor a pesquisar">
 <div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
 </section>
 <section class="card" id="detailCard" hidden>
@@ -74,7 +80,10 @@ document.getElementById('clientsFile').addEventListener('change',async e=>{try{c
 document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
-function render(){const q=norm(document.getElementById('search').value);
+
+function render(){
+  const q=norm(document.getElementById('search').value);
+  const campo=document.getElementById('searchField').value;
   const box=document.getElementById('results');
 
   if(!customers.length){
@@ -83,15 +92,21 @@ function render(){const q=norm(document.getElementById('search').value);
   }
 
   if(!q){
-    box.innerHTML='<div class="empty">Introduz o número de consumidor para pesquisar.</div>';
+    box.innerHTML='<div class="empty">Introduz o valor a pesquisar.</div>';
     return;
   }
 
-  const hits=customers.filter(r=>norm(r._consumidor)===q);
+  const valorDoCliente=r=>{
+    if(campo==='consumidor') return r._consumidor;
+    if(campo==='contador') return cell(r,'Contador','contador');
+    return cell(r,campo);
+  };
+
+  const hits=customers.filter(r=>norm(valorDoCliente(r))===q);
 
   box.innerHTML=hits.length
     ?hits.map(r=>`<div class="result" data-index="${customers.indexOf(r)}"><strong>${esc(cell(r,'nome')||'Cliente sem nome')}</strong><span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))} · Ramal: ${esc(r._ramal)}</span><div class="tag">${esc(cell(r,'rua'))} ${esc(cell(r,'localidade'))}</div></div>`).join('')
-    :'<div class="empty">Não foi encontrado nenhum consumidor com esse número.</div>';
+    :'<div class="empty">Não foi encontrado nenhum registo com esse valor.</div>';
 
   box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
 }
@@ -100,6 +115,6 @@ function show(r){selected=r;const loc=locationFor(r);const fields=['consumidor',
 document.getElementById('mapBtn').onclick=()=>{const l=selected&&locationFor(selected);if(l)location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`};
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
-(async()=>{customers=await load('customers')||[];locations=await load('locations')||[];status();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});})();
+document.getElementById('searchField').addEventListener('change',render);
 </script>
 </body></html>
