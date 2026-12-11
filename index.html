@@ -74,7 +74,7 @@ document.getElementById('clientsFile').addEventListener('change',async e=>{try{c
 document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
-const q=norm(document.getElementById('search').value);
+function render(){const q=norm(document.getElementById('search').value);
   const box=document.getElementById('results');
 
   if(!customers.length){
