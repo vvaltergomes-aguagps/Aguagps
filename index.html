@@ -74,7 +74,27 @@ document.getElementById('clientsFile').addEventListener('change',async e=>{try{c
 document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
-function render(){const q=norm(document.getElementById('search').value);const box=document.getElementById('results');if(!customers.length){box.innerHTML='<div class="empty">Importa primeiro o ficheiro de clientes.</div>';return}const hits=customers.filter(r=>!q||Object.values(r).some(v=>norm(v).includes(q))).slice(0,100);box.innerHTML=hits.length?hits.map((r,i)=>`<div class="result" data-index="${customers.indexOf(r)}"><strong>${esc(cell(r,'nome')||'Cliente sem nome')}</strong><span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))} · Ramal: ${esc(r._ramal)}</span><div class="tag">${esc(cell(r,'rua'))} ${esc(cell(r,'localidade'))}</div></div>`).join(''):'<div class="empty">Não foram encontrados clientes.</div>';box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));}
+const q=norm(document.getElementById('search').value);
+  const box=document.getElementById('results');
+
+  if(!customers.length){
+    box.innerHTML='<div class="empty">Importa primeiro o ficheiro de clientes.</div>';
+    return;
+  }
+
+  if(!q){
+    box.innerHTML='<div class="empty">Introduz o número de consumidor para pesquisar.</div>';
+    return;
+  }
+
+  const hits=customers.filter(r=>norm(r._consumidor)===q);
+
+  box.innerHTML=hits.length
+    ?hits.map(r=>`<div class="result" data-index="${customers.indexOf(r)}"><strong>${esc(cell(r,'nome')||'Cliente sem nome')}</strong><span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))} · Ramal: ${esc(r._ramal)}</span><div class="tag">${esc(cell(r,'rua'))} ${esc(cell(r,'localidade'))}</div></div>`).join('')
+    :'<div class="empty">Não foi encontrado nenhum consumidor com esse número.</div>';
+
+  box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
+}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(r){selected=r;const loc=locationFor(r);const fields=['consumidor','estado','nome','rua','npo','npo_obs','lugar','localidade','telefone','nif','Contador','Data Fabrico','Marca','DN','san','ramal'];document.getElementById('detail').innerHTML=fields.map(k=>`<div><b>${esc(k)}:</b> ${esc(cell(r,k))}</div>`).join('')+`<div><b>Coordenadas:</b> ${loc?loc.lat+', '+loc.lon:'Sem coordenadas associadas a este ramal'}</div>`;document.getElementById('detailCard').hidden=false;document.getElementById('mapBtn').disabled=!loc;}
 document.getElementById('mapBtn').onclick=()=>{const l=selected&&locationFor(selected);if(l)location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`};
