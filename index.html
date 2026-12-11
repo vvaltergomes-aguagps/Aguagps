@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#126b58">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>ÁguaGPS</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17231f;background:#f3f7f5}
+*{box-sizing:border-box}body{margin:0}header{background:#126b58;color:white;padding:20px 16px}
+h1{font-size:1.45rem;margin:0 0 4px}header p{margin:0;opacity:.9;font-size:.92rem}
+main{max-width:760px;margin:auto;padding:14px}.card{background:white;border-radius:14px;padding:15px;margin:12px 0;box-shadow:0 2px 10px #1231}
+h2{font-size:1.05rem;margin:0 0 10px}.muted{color:#5d6b65;font-size:.88rem}
+input[type=search]{width:100%;padding:13px;border:1px solid #b8c9c1;border-radius:10px;font-size:1rem}
+button,.filebtn{display:inline-block;background:#126b58;color:white;border:0;border-radius:9px;padding:11px 14px;font-size:.95rem;margin:5px 5px 5px 0}
+.filebtn input{display:none}.secondary{background:#e5efeb;color:#174b3e}
+.status{font-size:.88rem;color:#52645c;margin-top:8px}.result{border-top:1px solid #e3ebe7;padding:12px 0;cursor:pointer}
+.result strong{display:block}.tag{font-size:.78rem;color:#52645c}
+.detail{line-height:1.55}.detail b{color:#294c40}.empty{padding:18px;text-align:center;color:#63746c}
+small{color:#65756d}
+</style>
+</head>
+<body>
+<header><h1>ÁguaGPS</h1><p>Consulta offline de clientes, contadores e ramais</p></header>
+<main>
+<section class="card">
+<h2>Importar ficheiros Excel</h2>
+<p class="muted">Importa separadamente a lista de clientes e a tabela de coordenadas. Os dados ficam guardados neste telemóvel.</p>
+<label class="filebtn">Importar clientes (.xlsx)<input id="clientsFile" type="file" accept=".xlsx,.xls"></label>
+<label class="filebtn secondary">Importar coordenadas (.xlsx)<input id="locationsFile" type="file" accept=".xlsx,.xls"></label>
+<div id="importStatus" class="status">Ainda não foram importados ficheiros.</div>
+</section>
+<section class="card">
+<h2>Pesquisar</h2>
+<input id="search" type="search" placeholder="N.º consumidor, contador, nome, rua, localidade ou ramal">
+<div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
+</section>
+<section class="card" id="detailCard" hidden>
+<h2>Ficha do cliente</h2><div id="detail" class="detail"></div>
+<button id="mapBtn">Abrir localização no mapa</button>
+<button class="secondary" id="closeBtn">Fechar ficha</button>
+</section>
+<p class="muted">A consulta funciona sem Internet depois de a aplicação estar instalada e os ficheiros importados. Para abrir o mapa externo poderá ser necessária ligação à Internet.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const DB='aguagps-db', STORE='data';
+let customers=[], locations=[], selected=null;
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function norm(v){return String(v??'').trim().toLowerCase()}
+function cell(row,...keys){for(const k of keys){const found=Object.keys(row).find(x=>norm(x)===norm(k));if(found!==undefined)return row[found]}return ''}
+async function readExcel(file){if(!window.XLSX)throw new Error('A biblioteca Excel ainda não está disponível. Abre a aplicação com Internet e tenta novamente.');const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false})}
+document.getElementById('clientsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);customers=rows.map(r=>({...r,_ramal:String(cell(r,'ramal')).trim(),_consumidor:String(cell(r,'consumidor')).trim()}));await save('customers',customers);status();render()}catch(err){alert(err.message)}});
+document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
+function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
+function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
+function render(){const q=norm(document.getElementById('search').value);const box=document.getElementById('results');if(!customers.length){box.innerHTML='<div class="empty">Importa primeiro o ficheiro de clientes.</div>';return}const hits=customers.filter(r=>!q||Object.values(r).some(v=>norm(v).includes(q))).slice(0,100);box.innerHTML=hits.length?hits.map((r,i)=>`<div class="result" data-index="${customers.indexOf(r)}"><strong>${esc(cell(r,'nome')||'Cliente sem nome')}</strong><span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))} · Ramal: ${esc(r._ramal)}</span><div class="tag">${esc(cell(r,'rua'))} ${esc(cell(r,'localidade'))}</div></div>`).join(''):'<div class="empty">Não foram encontrados clientes.</div>';box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)));}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(r){selected=r;const loc=locationFor(r);const fields=['consumidor','estado','nome','rua','npo','npo_obs','lugar','localidade','telefone','nif','Contador','Data Fabrico','Marca','DN','san','ramal'];document.getElementById('detail').innerHTML=fields.map(k=>`<div><b>${esc(k)}:</b> ${esc(cell(r,k))}</div>`).join('')+`<div><b>Coordenadas:</b> ${loc?loc.lat+', '+loc.lon:'Sem coordenadas associadas a este ramal'}</div>`;document.getElementById('detailCard').hidden=false;document.getElementById('mapBtn').disabled=!loc;}
+document.getElementById('mapBtn').onclick=()=>{const l=selected&&locationFor(selected);if(l)location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`};
+document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
+document.getElementById('search').addEventListener('input',render);
+(async()=>{customers=await load('customers')||[];locations=await load('locations')||[];status();render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});})();
+</script>
+</body></html>
