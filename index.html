@@ -130,8 +130,42 @@ function render(){
   box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(r){selected=r;const loc=locationFor(r);const fields=['consumidor','estado','nome','rua','npo','npo_obs','lugar','localidade','telefone','nif','Contador','Data Fabrico','Marca','DN','san','ramal'];document.getElementById('detail').innerHTML=fields.map(k=>`<div><b>${esc(k)}:</b> ${esc(cell(r,k))}</div>`).join('')+`<div><b>Coordenadas:</b> ${loc?loc.lat+', '+loc.lon:'Sem coordenadas associadas a este ramal'}</div>`;document.getElementById('detailCard').hidden=false;document.getElementById('mapBtn').disabled=!loc;}
-document.getElementById('mapBtn').onclick=()=>{const l=selected&&locationFor(selected);if(l)location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`};
+function show(r){function show(r){
+  selected=r;
+  const location=locationFor(r);
+
+  document.getElementById('profileName').textContent=cell(r,'nome')||'Cliente sem nome';
+  document.getElementById('profileConsumer').textContent=r._consumidor;
+
+  const estado=cell(r,'estado')||'';
+  const status=document.getElementById('profileStatus');
+  status.textContent=estado;
+  status.className='status '+(norm(estado)==='ativo'?'active':'inactive');
+
+  const photo=document.getElementById('photoArea');
+  photo.innerHTML='<span>📷</span><small>Fotografia do cliente</small>';
+
+  const grupos=[
+    ['Dados do Cliente',['nome','nif','telefone']],
+    ['Morada e Localização',['rua','npo','localidade','lugar','npo_obs']],
+    ['Dados do Contador',['Contador','Marca','DN','Data Fabrico']],
+    ['Ramal e Sistema',['ramal','san']]
+  ];
+
+  document.getElementById('detail').innerHTML=grupos.map(([titulo,campo])=>
+    `<div class="detail-group"><h3>${titulo}</h3>${campo.map(k=>
+      `<div><b>${esc(k)}:</b> ${esc(cell(r,k)||'–')}</div>`
+    ).join('')}</div>`
+  ).join('')+
+  `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location?`${location._lat}, ${location._lon}`:'Sem coordenadas'}</div></div>`;
+
+  document.getElementById('mapBtn').onclick=()=>{
+    const l=locationFor(selected);
+    if(l) window.location.href=`https://www.google.com/maps?q=${l._lat},${l._lon}`;
+  };
+
+  document.getElementById('detailCard').hidden=false;
+}}
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('searchField').addEventListener('change',render);
