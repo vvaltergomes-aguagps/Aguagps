@@ -130,7 +130,7 @@ function render(){
   box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(r){function show(r){
+function show(r){
   selected=r;
   const location=locationFor(r);
 
