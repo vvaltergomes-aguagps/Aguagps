@@ -152,13 +152,12 @@ function show(r){
     ['Ramal e Sistema',['ramal','san']]
   ];
 
-  document.getElementById('detail').innerHTML=grupos.map(([titulo,campo])=>
-    `<div class="detail-group"><h3>${titulo}</h3>${campo.map(k=>
-      `<div><b>${esc(k)}:</b> ${esc(cell(r,k)||'–')}</div>`
-    ).join('')}</div>`
-  ).join('')+
-  `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location?`${location._lat}, ${location._lon}`:'Sem coordenadas'}</div></div>`;
-
+  document.getElementById('detail').innerHTML=grupos.map(([titulo,campos])=>
+  `<div class="detail-group"><h3>${titulo}</h3>${campos.map(k=>
+    `<div><b>${esc(k)}:</b> ${esc(cell(r,k)||'-')}</div>`
+  ).join('')}</div>`
+).join('')+
+`<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
   document.getElementById('mapBtn').onclick=()=>{
     const l=locationFor(selected);
     if(l) window.location.href=`https://www.google.com/maps?q=${l._lat},${l._lon}`;
