@@ -198,8 +198,7 @@ function show(r){
   const estado=cell(r,'estado')||'';
   const status=document.getElementById('profileStatus');
   status.textContent=estado;
-  status.className='status '+(norm(estado)==='ativo'?'active':'inactive');
-
+  status.className='status '+(['ativo','activo'].includes(norm(estado))?'active':'inactive');
   const photo=document.getElementById('photoArea');
   photo.innerHTML='<span>📷</span><small>Fotografia do cliente</small>';
 
