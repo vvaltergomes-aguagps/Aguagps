@@ -160,7 +160,7 @@ function show(r){
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
   document.getElementById('mapBtn').onclick=()=>{
     const l=locationFor(selected);
-    if(l) window.location.href=`https://www.google.com/maps?q=${l._lat},${l._lon}`;
+    if(l) window.location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`;
   };
 
   document.getElementById('detailCard').hidden=false;
