@@ -60,9 +60,28 @@ small{color:#65756d}
 <div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
 </section>
 <section class="card" id="detailCard" hidden>
-<h2>Ficha do cliente</h2><div id="detail" class="detail"></div>
-<button id="mapBtn">Abrir localização no mapa</button>
-<button class="secondary" id="closeBtn">Fechar ficha</button>
+  <h2>Ficha do Cliente</h2>
+
+  <div class="profile-header">
+    <div class="profile-photo" id="photoArea">
+      <span>📷</span>
+      <small>Fotografia do cliente</small>
+    </div>
+
+    <div class="profile-title">
+      <h2 id="profileName">Nome do cliente</h2>
+      <p>Consumidor n.º <strong id="profileConsumer"></strong></p>
+      <span id="profileStatus" class="status"></span>
+    </div>
+  </div>
+
+  <div id="detail" class="detail"></div>
+
+  <div class="profile-actions">
+    <button id="mapBtn">Abrir localização no mapa</button>
+    <button class="secondary" id="editBtn">Editar ficha</button>
+    <button class="secondary" id="closeBtn">Fechar ficha</button>
+  </div>
 </section>
 <p class="muted">A consulta funciona sem Internet depois de a aplicação estar instalada e os ficheiros importados. Para abrir o mapa externo poderá ser necessária ligação à Internet.</p>
 </main>
