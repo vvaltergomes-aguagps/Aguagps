@@ -26,6 +26,19 @@ input[type=search]{width:100%;padding:13px;border:1px solid #b8c9c1;border-radiu
 button,.filebtn{display:inline-block;background:#126b58;color:white;border:0;border-radius:9px;padding:11px 14px;font-size:.95rem;margin:5px 5px 5px 0}
 .filebtn input{display:none}.secondary{background:#e5efeb;color:#174b3e}
 .status{font-size:.88rem;color:#52645c;margin-top:8px}.result{border-top:1px solid #e3ebe7;padding:12px 0;cursor:pointer}
+  .status.active{
+  color:#166534;
+  background:#dcfce7;
+  padding:5px 10px;
+  border-radius:8px;
+}
+
+.status.inactive{
+  color:#991b1b;
+  background:#fee2e2;
+  padding:5px 10px;
+  border-radius:8px;
+}
 .result strong{display:block}.tag{font-size:.78rem;color:#52645c}
 .detail{line-height:1.55}.detail b{color:#294c40}.empty{padding:18px;text-align:center;color:#63746c}
 small{color:#65756d}
@@ -37,8 +50,8 @@ small{color:#65756d}
 }
 
 .profile-photo{
-  width:135px;
-  height:155px;
+  width:155px;
+  height:110px;
   flex-shrink:0;
   border-radius:14px;
   background:#e7eeec;
@@ -56,7 +69,7 @@ small{color:#65756d}
 }
 
 .profile-photo small{
-  font-size:12px;
+  display:none;
 }
 
 .profile-title{
