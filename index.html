@@ -116,5 +116,13 @@ document.getElementById('mapBtn').onclick=()=>{const l=selected&&locationFor(sel
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('searchField').addEventListener('change',render);
+  
+(async function iniciar() {
+  customers = await load('customers') || [];
+  locations = await load('locations') || [];
+  status();
+  render();
+})();
+
 </script>
 </body></html>
