@@ -225,6 +225,70 @@ document.getElementById('locationsFile').addEventListener('change',async e=>{try
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
 
+let mapaResultados = null;
+let camadaMarcadores = null;
+
+function atualizarMapa(hits) {
+  const elemento = document.getElementById('resultsMap');
+
+  const pontos = hits.map(r => {
+    const l = locationFor(r);
+    return l ? { cliente: r, lat: l.lat, lon: l.lon } : null;
+  }).filter(p =>
+    p && Number.isFinite(p.lat) &&
+    Number.isFinite(p.lon)
+  );
+
+  if (!pontos.length) {
+    elemento.style.display = 'none';
+    return;
+  }
+
+  elemento.style.display = 'block';
+
+  if (!mapaResultados) {
+    mapaResultados = L.map('resultsMap');
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapaResultados);
+
+    camadaMarcadores = L.layerGroup().addTo(mapaResultados);
+  }
+
+  camadaMarcadores.clearLayers();
+
+  const grupos = {};
+
+  pontos.forEach(p => {
+    const chave = `${p.lat},${p.lon}`;
+
+    if (!grupos[chave]) grupos[chave] = [];
+    grupos[chave].push(p.cliente);
+  });
+
+  const limites = [];
+
+  Object.values(grupos).forEach(clientes => {
+    const l = locationFor(clientes[0]);
+    const posicao = [l.lat, l.lon];
+
+    limites.push(posicao);
+
+    const conteudo = clientes.map(r =>
+      `<strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong><br>
+       Consumidor n.º ${esc(r._consumidor)}`
+    ).join('<hr>');
+
+    L.marker(posicao)
+      .bindPopup(conteudo)
+      .addTo(camadaMarcadores);
+  });
+
+  mapaResultados.fitBounds(limites, { padding: [25, 25] });
+
+  setTimeout(() => mapaResultados.invalidateSize(), 100);
+}
+
 function render(){
   const q=norm(document.getElementById('search').value);
   const campo=document.getElementById('searchField').value;
