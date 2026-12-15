@@ -221,7 +221,17 @@ function render(){
 
 const hits = customers.filter(r =>
   norm(valorDoCliente(r)).includes(q)
-);
+);box.innerHTML = hits.length
+  ? hits.map(r => {
+      const estado = cell(r,'estado') || '';
+      const ativo = ['ativo','activo'].includes(norm(estado));
+      return `<div class="result" data-index="${customers.indexOf(r)}">
+        <strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong>
+        <span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))}</span>
+        <span class="status ${ativo ? 'active' : 'inactive'}">${esc(estado)}</span>
+      </div>`;
+    }).join('')
+  : '<div class="empty">Não foram encontrados resultados.</div>';
   box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
