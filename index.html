@@ -140,9 +140,11 @@ small{color:#65756d}
 <h2>Pesquisar</h2>
 <select id="searchField">
   <option value="consumidor">Número de consumidor</option>
-  <option value="contador">Número de contador</option>
-  <option value="nif">NIF</option>
-  <option value="telefone">Telefone</option>
+<option value="contador">Número de contador</option>
+<option value="nif">NIF</option>
+<option value="telefone">Telefone</option>
+<option value="nome">Nome do cliente</option>
+<option value="morada">Morada</option>
 </select>
 <input id="search" type="search" placeholder="Introduz o valor a pesquisar">
 <div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
@@ -203,18 +205,23 @@ function render(){
     return;
   }
 
-  const valorDoCliente=r=>{
-    if(campo==='consumidor') return r._consumidor;
-    if(campo==='contador') return cell(r,'Contador','contador');
-    return cell(r,campo);
-  };
+  const valorDoCliente = r => {
+  if(campo==='consumidor') return r._consumidor;
+  if(campo==='contador') return cell(r,'Contador','contador');
+  if(campo==='nif') return cell(r,'nif');
+  if(campo==='telefone') return cell(r,'telefone');
+  if(campo==='nome') return cell(r,'nome');
+  if(campo==='morada') return [
+    cell(r,'rua'),
+    cell(r,'npo'),
+    cell(r,'localidade'),
+    cell(r,'lugar')
+  ].join(' ');
+};
 
-  const hits=customers.filter(r=>norm(valorDoCliente(r))===q);
-
-  box.innerHTML=hits.length
-    ?hits.map(r=>`<div class="result" data-index="${customers.indexOf(r)}"><strong>${esc(cell(r,'nome')||'Cliente sem nome')}</strong><span class="tag">Consumidor: ${esc(r._consumidor)} · Contador: ${esc(cell(r,'Contador','contador'))} · Ramal: ${esc(r._ramal)}</span><div class="tag">${esc(cell(r,'rua'))} ${esc(cell(r,'localidade'))}</div></div>`).join('')
-    :'<div class="empty">Não foi encontrado nenhum registo com esse valor.</div>';
-
+const hits = customers.filter(r =>
+  norm(valorDoCliente(r)).includes(q)
+);
   box.querySelectorAll('.result').forEach(el=>el.onclick=()=>show(customers[Number(el.dataset.index)]));
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
