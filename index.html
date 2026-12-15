@@ -180,9 +180,9 @@ small{color:#65756d}
 <option value="morada">Morada</option>
 </select>
 <input id="search" type="search" placeholder="Introduz o valor a pesquisar">
+   <div id="resultsMap" class="results-map"></div>
 <div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
-  <div id="resultsMap" class="results-map"></div>
-</section>
+ </section>
 <section class="card" id="detailCard" hidden>
   <h2>Ficha do Cliente</h2>
 
@@ -276,7 +276,7 @@ box.innerHTML = hits.length
 box.querySelectorAll('.result').forEach(el =>
   el.onclick = () => show(customers[Number(el.dataset.index)])
 );
-  
+  atualizarMapa(hits);  
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(r){
