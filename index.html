@@ -227,7 +227,7 @@ function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).tri
 
 let mapaResultados = null;
 let camadaMarcadores = null;
-
+let temporizadorMapa = null;
 function atualizarMapa(hits) {
   const elemento = document.getElementById('resultsMap');
 
@@ -340,7 +340,10 @@ box.innerHTML = hits.length
 box.querySelectorAll('.result').forEach(el =>
   el.onclick = () => show(customers[Number(el.dataset.index)])
 );
-  atualizarMapa(hits);  
+ clearTimeout(temporizadorMapa);
+temporizadorMapa = setTimeout(() => {
+  atualizarMapa(hits);
+}, 500);  
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(r){
