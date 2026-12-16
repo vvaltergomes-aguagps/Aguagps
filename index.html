@@ -219,7 +219,43 @@ let indiceRapido={};
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function norm(v){return String(v??'').trim().toLowerCase()}
+
+  
+function construirIndiceRapido(){
+  indiceRapido={};
+
+  const campos=[
+    'consumidor',
+    'contador',
+    'nif',
+    'telefone',
+    'nome',
+    'morada'
+  ];
+
+  campos.forEach(campo=>{
+    const mapa=new Map();
+
+    indicePesquisa.forEach((registo,i)=>{
+      const texto=registo[campo] || '';
+      const pares=new Set();
+
+      for(let j=0;j<texto.length-1;j++){
+        pares.add(texto.slice(j,j+2));
+      }
+
+      pares.forEach(par=>{
+        if(!mapa.has(par)) mapa.set(par,[]);
+        mapa.get(par).push(i);
+      });
+    });
+
+    indiceRapido[campo]=mapa;
+  });
+}
+
+  
+  function norm(v){return String(v??'').trim().toLowerCase()}
 function cell(row,...keys){for(const k of keys){const found=Object.keys(row).find(x=>norm(x)===norm(k));if(found!==undefined)return row[found]}return ''}
 async function readExcel(file){if(!window.XLSX)throw new Error('A biblioteca Excel ainda não está disponível. Abre a aplicação com Internet e tenta novamente.');const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false})}
 document.getElementById('clientsFile').addEventListener('change',async e=>{
@@ -246,6 +282,8 @@ document.getElementById('clientsFile').addEventListener('change',async e=>{
       ].join(' '))
     }));
 
+    construirIndiceRapido();
+    
     await save('customers',customers);
     status();
     render();
@@ -347,9 +385,36 @@ function render(){
 };
 
 const chave = campoIndice[campo];
-const hits = customers.filter((r, i) =>
-  indicePesquisa[i]?.[chave]?.includes(q)
-);
+let candidatos = [];
+
+if(q.length < 2){
+  candidatos = indicePesquisa
+    .map((r,i) => r[chave]?.includes(q) ? i : -1)
+    .filter(i => i !== -1);
+}else{
+  const mapa = indiceRapido[chave];
+  const pares = [];
+
+  for(let i=0;i<q.length-1;i++){
+    pares.push(q.slice(i,i+2));
+  }
+
+  const listas = pares.map(par => mapa.get(par) || []);
+
+  if(listas.some(lista => lista.length === 0)){
+    candidatos = [];
+  }else{
+    listas.sort((a,b) => a.length-b.length);
+    const conjuntos = listas.map(lista => new Set(lista));
+    candidatos = listas[0].filter(i =>
+      conjuntos.every(conjunto => conjunto.has(i))
+    );
+  }
+}
+
+const hits = candidatos
+  .filter(i => indicePesquisa[i]?.[chave]?.includes(q))
+  .map(i => customers[i]);
 
 box.innerHTML = hits.length
   ? hits.map(r => {
@@ -431,6 +496,8 @@ document.getElementById('searchField').addEventListener('change',render);
       cell(r, 'lugar')
     ].join(' '))
   }));
+
+  construirIndiceRapido();
 
   status();
   render();
