@@ -231,7 +231,7 @@ let temporizadorMapa = null;
 function atualizarMapa(hits) {
   const elemento = document.getElementById('resultsMap');
 
-  const pontos = hits.map(r => {
+  const pontos = hits.slice(0, 20).map(r => {
     const l = locationFor(r);
     return l ? { cliente: r, lat: l.lat, lon: l.lon } : null;
   }).filter(p =>
