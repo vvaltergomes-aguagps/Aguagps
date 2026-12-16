@@ -364,7 +364,9 @@ function render(){
   const q=norm(document.getElementById('search').value);
   const campo=document.getElementById('searchField').value;
   const box=document.getElementById('results');
-
+const ficha = document.getElementById('detailCard');
+box.parentElement.insertAdjacentElement('afterend', ficha);
+ficha.hidden = true;
   if(!customers.length){
     box.innerHTML='<div class="empty">Importa primeiro o ficheiro de clientes.</div>';
     return;
@@ -433,7 +435,7 @@ box.innerHTML = hits.length
   : '<div class="empty">Não foram encontrados resultados.</div>';
 
 box.querySelectorAll('.result').forEach(el =>
-  el.onclick = () => show(customers[Number(el.dataset.index)])
+  el.onclick = () => show(customers[Number(el.dataset.index)], el)
 );
  clearTimeout(temporizadorMapa);
 temporizadorMapa = setTimeout(() => {
@@ -441,7 +443,7 @@ temporizadorMapa = setTimeout(() => {
 }, 500);  
 }
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function show(r){
+function show(r, elemento){
   selected=r;
   const location=locationFor(r);
 
@@ -473,7 +475,9 @@ function show(r){
     if(l) window.location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`;
   };
 
-  document.getElementById('detailCard').hidden=false;
+  const ficha = document.getElementById('detailCard');
+elemento.insertAdjacentElement('afterend', ficha);
+ficha.hidden = false;
 }
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
