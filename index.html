@@ -416,6 +416,21 @@ document.getElementById('searchField').addEventListener('change',render);
 (async function iniciar() {
   customers = await load('customers') || [];
   locations = await load('locations') || [];
+
+  indicePesquisa = customers.map(r => ({
+    consumidor: norm(r._consumidor),
+    contador: norm(cell(r, 'Contador', 'contador')),
+    nif: norm(cell(r, 'nif')),
+    telefone: norm(cell(r, 'telefone')),
+    nome: norm(cell(r, 'nome')),
+    morada: norm([
+      cell(r, 'rua'),
+      cell(r, 'npo'),
+      cell(r, 'localidade'),
+      cell(r, 'lugar')
+    ].join(' '))
+  }));
+
   status();
   render();
 })();
