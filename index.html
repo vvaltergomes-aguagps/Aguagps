@@ -214,13 +214,22 @@ small{color:#65756d}
 <script>
 const DB='aguagps-db', STORE='data';
 let customers=[], locations=[], selected=null;
+let indicePesquisa=[];
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function norm(v){return String(v??'').trim().toLowerCase()}
 function cell(row,...keys){for(const k of keys){const found=Object.keys(row).find(x=>norm(x)===norm(k));if(found!==undefined)return row[found]}return ''}
 async function readExcel(file){if(!window.XLSX)throw new Error('A biblioteca Excel ainda não está disponível. Abre a aplicação com Internet e tenta novamente.');const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false})}
-document.getElementById('clientsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);customers=rows.map(r=>({...r,_ramal:String(cell(r,'ramal')).trim(),_consumidor:String(cell(r,'consumidor')).trim()}));await save('customers',customers);status();render()}catch(err){alert(err.message)}});
+customers=rows.map(r=>({...r,_ramal:String(cell(r,'ramal')).trim(),_consumidor:String(cell(r,'consumidor')).trim()}));
+indicePesquisa=customers.map(r=>({
+  consumidor:norm(r._consumidor),
+  contador:norm(cell(r,'Contador','contador')),
+  nif:norm(cell(r,'nif')),
+  telefone:norm(cell(r,'telefone')),
+  nome:norm(cell(r,'nome')),
+  morada:norm([cell(r,'rua'),cell(r,'npo'),cell(r,'localidade'),cell(r,'lugar')].join(' '))
+}));
 document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
@@ -304,21 +313,18 @@ function render(){
     return;
   }
 
-  const valorDoCliente = r => {
-  if(campo==='consumidor') return r._consumidor;
-  if(campo==='contador') return cell(r,'Contador','contador');
-  if(campo==='nif') return cell(r,'nif');
-  if(campo==='telefone') return cell(r,'telefone');
-  if(campo==='nome') return cell(r,'nome');
-  if(campo==='morada') return [
-    cell(r,'rua'),
-    cell(r,'npo'),
-    cell(r,'localidade'),
-    cell(r,'lugar')
-  ].join(' ');
+  const campoIndice = {
+  consumidor: 'consumidor',
+  contador: 'contador',
+  nif: 'nif',
+  telefone: 'telefone',
+  nome: 'nome',
+  morada: 'morada'
 };
-const hits = customers.filter(r =>
-  norm(valorDoCliente(r)).includes(q)
+
+const chave = campoIndice[campo];
+const hits = customers.filter((r, i) =>
+  indicePesquisa[i]?.[chave]?.includes(q)
 );
 
 box.innerHTML = hits.length
