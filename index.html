@@ -221,15 +221,38 @@ async function load(key){const db=await openDB();return new Promise((res,rej)=>{
 function norm(v){return String(v??'').trim().toLowerCase()}
 function cell(row,...keys){for(const k of keys){const found=Object.keys(row).find(x=>norm(x)===norm(k));if(found!==undefined)return row[found]}return ''}
 async function readExcel(file){if(!window.XLSX)throw new Error('A biblioteca Excel ainda não está disponível. Abre a aplicação com Internet e tenta novamente.');const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false})}
-customers=rows.map(r=>({...r,_ramal:String(cell(r,'ramal')).trim(),_consumidor:String(cell(r,'consumidor')).trim()}));
-indicePesquisa=customers.map(r=>({
-  consumidor:norm(r._consumidor),
-  contador:norm(cell(r,'Contador','contador')),
-  nif:norm(cell(r,'nif')),
-  telefone:norm(cell(r,'telefone')),
-  nome:norm(cell(r,'nome')),
-  morada:norm([cell(r,'rua'),cell(r,'npo'),cell(r,'localidade'),cell(r,'lugar')].join(' '))
-}));
+document.getElementById('clientsFile').addEventListener('change',async e=>{
+  try{
+    const rows=await readExcel(e.target.files[0]);
+
+    customers=rows.map(r=>({
+      ...r,
+      _ramal:String(cell(r,'ramal')).trim(),
+      _consumidor:String(cell(r,'consumidor')).trim()
+    }));
+
+    indicePesquisa=customers.map(r=>({
+      consumidor:norm(r._consumidor),
+      contador:norm(cell(r,'Contador','contador')),
+      nif:norm(cell(r,'nif')),
+      telefone:norm(cell(r,'telefone')),
+      nome:norm(cell(r,'nome')),
+      morada:norm([
+        cell(r,'rua'),
+        cell(r,'npo'),
+        cell(r,'localidade'),
+        cell(r,'lugar')
+      ].join(' '))
+    }));
+
+    await save('customers',customers);
+    status();
+    render();
+
+  }catch(err){
+    alert(err.message);
+  }
+});
 document.getElementById('locationsFile').addEventListener('change',async e=>{try{const rows=await readExcel(e.target.files[0]);locations=rows.map(r=>({_ramal:String(cell(r,'ramal')).trim(),lat:Number(String(cell(r,'x')).replace(',','.')),lon:Number(String(cell(r,'y')).replace(',','.'))})).filter(x=>x._ramal&&Number.isFinite(x.lat)&&Number.isFinite(x.lon));await save('locations',locations);status();render()}catch(err){alert(err.message)}});
 function status(){document.getElementById('importStatus').textContent=`Clientes: ${customers.length} | Ramais com coordenadas: ${locations.length}`;}
 function locationFor(r){return locations.find(x=>x._ramal===String(r._ramal).trim())}
