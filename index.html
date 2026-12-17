@@ -142,6 +142,34 @@ small{color:#65756d}
   overflow:hidden;
   background:#e8eeee;
 }
+  /* Navegação principal */
+.main-nav{
+  display:flex;
+  gap:8px;
+  padding:10px 14px;
+  background:#eaf1f8;
+  border-bottom:1px solid #d5dfeb;
+  overflow-x:auto;
+}
+
+.main-nav button{
+  flex:1;
+  min-width:0;
+  padding:11px 8px;
+  border:1px solid #d5dfeb;
+  border-radius:9px;
+  background:white;
+  color:#17365d;
+  font-size:.9rem;
+  font-weight:600;
+  white-space:nowrap;
+}
+
+.main-nav button.active{
+  background:#1265b8;
+  color:white;
+  border-color:#1265b8;
+}
 </style>
 </head>
 <body>
@@ -154,6 +182,14 @@ small{color:#65756d}
     </div>
   </div>
 </header>
+  <nav class="main-nav">
+  <button class="active" data-page="inicio">⌂ Início</button>
+  <button data-page="clientes">♙ Clientes</button>
+  <button data-page="mapa">▧ Mapa</button>
+  <button data-page="importar">⇧ Importar dados</button>
+  <button data-page="definicoes">⚙ Definições</button>
+  <button data-page="ajuda">❔ Ajuda</button>
+</nav>
 <main>
 <section class="card import-card">
 <details id="importDetails">
