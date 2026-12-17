@@ -516,11 +516,15 @@ function show(r, elemento){
     ['Ramal e Sistema',['ramal','san']]
   ];
 
-  document.getElementById('detail').innerHTML=grupos.map(([titulo,campos])=>
-  `<div class="detail-group"><h3>${titulo}</h3>${campos.map(k=>
-   ${cell(r,k) && !['-','.','null'].includes(String(cell(r,k)).trim().toLowerCase()) ? `<div><b>${esc(k)}:</b> ${esc(cell(r,k))}</div>` : ''}
-  ).join('')}</div>`
-).join('')+
+  document.getElementById('detail').innerHTML = grupos.map(([titulo, campos]) => {
+  const linhas = campos.map(k => {
+    const valor = String(cell(r,k) ?? '').trim();
+    if (!valor || ['.', '-'].includes(valor)) return '';
+    return `<div><b>${esc(k)}:</b> ${esc(valor)}</div>`;
+  }).join('');
+
+  return `<div class="detail-group"><h3>${titulo}</h3>${linhas}</div>`;
+}).join('') +
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
   document.getElementById('mapBtn').onclick=()=>{
     const l=locationFor(selected);
