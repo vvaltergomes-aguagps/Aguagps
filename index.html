@@ -205,6 +205,7 @@ small{color:#65756d}
   <button data-page="ajuda">❔ Ajuda</button>
 </nav>
 <main>
+  <div id="page-importar" class="page">
 <section class="card import-card">
 <details id="importDetails">
 <summary>
@@ -217,8 +218,9 @@ small{color:#65756d}
   <label class="filebtn secondary">Importar coordenadas (.xlsx)<input id="locationsFile" type="file" accept=".xlsx,.xls"></label>
   <div id="importStatus" class="status">Ainda não foram importados ficheiros.</div>
 </div>
-</details>
+  </details>
 </section>
+    </div>
 <section class="card">
 <h2>Pesquisar</h2>
 <select id="searchField">
@@ -516,7 +518,7 @@ function show(r, elemento){
 
   document.getElementById('detail').innerHTML=grupos.map(([titulo,campos])=>
   `<div class="detail-group"><h3>${titulo}</h3>${campos.map(k=>
-    `<div><b>${esc(k)}:</b> ${esc(cell(r,k)||'-')}</div>`
+   ${cell(r,k) && !['-','.','null'].includes(String(cell(r,k)).trim().toLowerCase()) ? `<div><b>${esc(k)}:</b> ${esc(cell(r,k))}</div>` : ''}
   ).join('')}</div>`
 ).join('')+
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
