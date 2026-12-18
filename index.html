@@ -308,6 +308,7 @@ small{color:#65756d}
 <option value="nome">Nome do cliente</option>
 <option value="morada">Morada</option>
 </select>
+  
 <input id="search" type="search" placeholder="Introduz o valor a pesquisar">
    <div id="resultsMap" class="results-map"></div>
 <div id="results"><div class="empty">Importa os ficheiros Excel para começar.</div></div>
@@ -361,7 +362,10 @@ small{color:#65756d}
       <option value="1000">1 km</option>
       <option value="2000">2 km</option>
     </select>
-
+<label style="display:block; margin-top:12px;">
+  <input type="checkbox" id="ocultarAnulados">
+  Ocultar contadores anulados
+</label>
     <div id="mapaGeral" style="height:450px; width:100%; border-radius:12px; margin-top:15px;"></div>
 
     <div id="mapaStatus" class="muted">
@@ -493,7 +497,11 @@ function atualizarMapa(hits) {
 
   const grupos = {};
 
-  pontos.forEach(p => {
+ const ocultar = document.getElementById('ocultarAnulados').checked;
+
+pontos
+.filter(p => !ocultar || ['ativo','activo'].includes(norm(cell(p.cliente,'estado'))))
+.forEach(p => {
     const chave = `${p.lat},${p.lon}`;
 
     if (!grupos[chave]) grupos[chave] = [];
@@ -762,7 +770,104 @@ document.querySelectorAll('.main-nav [data-page]').forEach(botao => {
   
 let mapaGeral = null;
 let marcadorGPS = null;
+  let camadaContadores = null;
+let posicaoAtualGPS = null;
 
+function distanciaMetros(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const rad = v => v * Math.PI / 180;
+
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) *
+    Math.sin(dLon / 2) ** 2;
+
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function atualizarContadoresProximos() {
+  if (!mapaGeral || !posicaoAtualGPS) return;
+
+  if (!camadaContadores) {
+    camadaContadores = L.layerGroup().addTo(mapaGeral);
+  }
+
+  camadaContadores.clearLayers();
+
+  const raio = Number(document.getElementById('raioMapa').value);
+  const ocultar = document.getElementById('ocultarAnulados').checked;
+
+  const clientesPorRamal = new Map();
+
+  customers.forEach(r => {
+    const ramal = String(cell(r, 'ramal')).trim();
+    if (!ramal) return;
+
+    const ativo = ['ativo', 'activo'].includes(norm(cell(r, 'estado')));
+    if (ocultar && !ativo) return;
+
+    if (!clientesPorRamal.has(ramal)) {
+      clientesPorRamal.set(ramal, []);
+    }
+
+    clientesPorRamal.get(ramal).push(r);
+  });
+
+  const grupos = {};
+
+  locations.forEach(loc => {
+    const clientes = clientesPorRamal.get(loc._ramal);
+    if (!clientes) return;
+
+    const distancia = distanciaMetros(
+      posicaoAtualGPS.lat,
+      posicaoAtualGPS.lon,
+      loc.lat,
+      loc.lon
+    );
+
+    if (distancia > raio) return;
+
+    const chave = `${loc.lat},${loc.lon}`;
+    if (!grupos[chave]) grupos[chave] = {loc, clientes: [], distancia};
+
+    grupos[chave].clientes.push(...clientes);
+  });
+
+  Object.values(grupos).forEach(grupo => {
+    const temAtivo = grupo.clientes.some(r =>
+      ['ativo', 'activo'].includes(norm(cell(r, 'estado')))
+    );
+
+    const cor = temAtivo ? '#198754' : '#dc3545';
+
+    const conteudo = grupo.clientes.map(r =>
+      `<strong>${esc(cell(r, 'nome') || 'Cliente sem nome')}</strong><br>
+       Consumidor: ${esc(r._consumidor)}<br>
+       Estado: ${esc(cell(r, 'estado'))}`
+    ).join('<hr>');
+
+    L.circleMarker([grupo.loc.lat, grupo.loc.lon], {
+      radius: 8,
+      color: cor,
+      fillColor: cor,
+      fillOpacity: 0.85
+    })
+    .bindPopup(conteudo)
+    .addTo(camadaContadores);
+  });
+
+  document.getElementById('mapaStatus').textContent =
+    `${Object.keys(grupos).length} localizações encontradas num raio de ${raio} metros.`;
+}
+  document.getElementById('ocultarAnulados').addEventListener('change', () => {
+  if (posicaoAtualGPS) atualizarContadoresProximos();
+});
+
+document.getElementById('raioMapa').addEventListener('change', () => {
+  if (posicaoAtualGPS) atualizarContadoresProximos();
+});
 function iniciarMapaGeral() {
   const elemento = document.getElementById('mapaGeral');
 
@@ -807,7 +912,8 @@ document.getElementById('gpsBtn').addEventListener('click', () => {
       }
 
       marcadorGPS.bindPopup('A minha localização').openPopup();
-
+posicaoAtualGPS = {lat, lon};
+atualizarContadoresProximos();
       estado.textContent = 'Localização GPS obtida com sucesso.';
     },
     erro => {
