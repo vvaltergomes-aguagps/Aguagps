@@ -184,6 +184,39 @@ small{color:#65756d}
     font-size:.82rem;
   }
 }
+  .dashboard-stats{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:12px;
+}
+
+.stat-card{
+  background:#fff;
+  border:1px solid #dce5ed;
+  border-radius:14px;
+  padding:16px 10px;
+  text-align:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.08);
+}
+
+.stat-card span{
+  display:block;
+  font-size:.85rem;
+  color:#445;
+  margin-bottom:8px;
+}
+
+.stat-card strong{
+  display:block;
+  font-size:1.6rem;
+  color:#172b4d;
+}
+
+@media(max-width:700px){
+  .dashboard-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
 </style>
 </head>
 <body>
@@ -205,6 +238,33 @@ small{color:#65756d}
   <button data-page="ajuda">❔ Ajuda</button>
 </nav>
 <main>
+  <div id="page-inicio" class="page">
+    <section class="card">
+  <h2>Visão geral</h2>
+  <div class="dashboard-stats">
+    <div class="stat-card">
+      <span>Total de Clientes</span>
+      <strong id="statTotal">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Ativos</span>
+      <strong id="statAtivos">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Anulados</span>
+      <strong id="statAnulados">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Contadores</span>
+      <strong id="statContadores">—</strong>
+    </div>
+    <div class="stat-card">
+      <span>Ramais</span>
+      <strong id="statRamais">—</strong>
+    </div>
+  </div>
+</section>
+</div>
   <div id="page-importar" class="page">
 <section class="card import-card">
 <details id="importDetails">
