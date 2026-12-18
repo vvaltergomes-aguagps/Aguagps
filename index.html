@@ -256,10 +256,12 @@ small{color:#65756d}
     <div class="stat-card">
       <span>Ativos</span>
       <strong id="statAtivos">—</strong>
+      <small id="percentAtivos"></small>
     </div>
     <div class="stat-card">
       <span>Anulados</span>
       <strong id="statAnulados">—</strong>
+      <small id="percentAnulados"></small>
     </div>
     <div class="stat-card">
       <span>Contadores</span>
@@ -615,6 +617,8 @@ function atualizarPainel(){
   ).length;
 
   const anulados = total - ativos;
+  const percentAtivos = total ? (ativos / total * 100).toFixed(1) : 0;
+const percentAnulados = total ? (anulados / total * 100).toFixed(1) : 0;
 
   const contadores = new Set(
     customers.map(r => norm(cell(r,'Contador'))).filter(Boolean)
@@ -627,6 +631,8 @@ function atualizarPainel(){
   document.getElementById('statTotal').textContent = total.toLocaleString('pt-PT');
   document.getElementById('statAtivos').textContent = ativos.toLocaleString('pt-PT');
   document.getElementById('statAnulados').textContent = anulados.toLocaleString('pt-PT');
+  document.getElementById('percentAtivos').textContent = percentAtivos + '%';
+document.getElementById('percentAnulados').textContent = percentAnulados + '%';
   document.getElementById('statContadores').textContent = contadores.toLocaleString('pt-PT');
   document.getElementById('statRamais').textContent = ramais.toLocaleString('pt-PT');
 }
