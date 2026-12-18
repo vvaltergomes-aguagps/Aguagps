@@ -759,5 +759,63 @@ document.querySelectorAll('.main-nav [data-page]').forEach(botao => {
     botao.classList.add('active');
   });
 });
+  
+let mapaGeral = null;
+let marcadorGPS = null;
+
+function iniciarMapaGeral() {
+  const elemento = document.getElementById('mapaGeral');
+
+  if (!mapaGeral) {
+    mapaGeral = L.map(elemento).setView([37.13, -7.65], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(mapaGeral);
+  }
+
+  setTimeout(() => mapaGeral.invalidateSize(), 200);
+}
+
+document.querySelector('.main-nav [data-page="mapa"]')
+  .addEventListener('click', () => {
+    setTimeout(iniciarMapaGeral, 100);
+  });
+
+document.getElementById('gpsBtn').addEventListener('click', () => {
+  const estado = document.getElementById('mapaStatus');
+
+  if (!navigator.geolocation) {
+    estado.textContent = 'Este dispositivo não suporta localização GPS.';
+    return;
+  }
+
+  estado.textContent = 'A obter localização GPS...';
+
+  navigator.geolocation.getCurrentPosition(
+    posicao => {
+      const lat = posicao.coords.latitude;
+      const lon = posicao.coords.longitude;
+
+      iniciarMapaGeral();
+      mapaGeral.setView([lat, lon], 17);
+
+      if (marcadorGPS) {
+        marcadorGPS.setLatLng([lat, lon]);
+      } else {
+        marcadorGPS = L.marker([lat, lon]).addTo(mapaGeral);
+      }
+
+      marcadorGPS.bindPopup('A minha localização').openPopup();
+
+      estado.textContent = 'Localização GPS obtida com sucesso.';
+    },
+    erro => {
+      estado.textContent = 'Não foi possível obter a localização. Verifica as permissões de GPS.';
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+});
+
 </script>
 </body></html>
