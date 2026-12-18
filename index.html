@@ -705,6 +705,27 @@ data.innerHTML =
   status();
   render();
 })();
+document.querySelectorAll('.main-nav [data-page]').forEach(botao => {
+  botao.addEventListener('click', () => {
+    const pagina = document.getElementById('page-' + botao.dataset.page);
 
+    if (!pagina) {
+      alert('Esta página ainda está em desenvolvimento.');
+      return;
+    }
+
+    document.querySelectorAll('.page').forEach(p => {
+      p.style.display = 'none';
+    });
+
+    pagina.style.display = 'block';
+
+    document.querySelectorAll('.main-nav button').forEach(b => {
+      b.classList.remove('active');
+    });
+
+    botao.classList.add('active');
+  });
+});
 </script>
 </body></html>
