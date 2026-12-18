@@ -273,6 +273,13 @@ small{color:#65756d}
     </div>
   </div>
 </section>
+    <section class="card">
+  <h2>📅 Atualização Mensal</h2>
+  <div class="stat-card">
+    <strong id="estadoAtualizacao">A verificar...</strong>
+    <p id="dataAtualizacao">Próxima atualização: dia 1</p>
+  </div>
+</section>
 </div>
   <div id="page-importar" class="page">
 <section class="card import-card">
@@ -621,9 +628,12 @@ function atualizarPainel(){
 const percentAnulados = total ? (anulados / total * 100).toFixed(1) : 0;
 
   const contadores = new Set(
-    customers.map(r => norm(cell(r,'Contador'))).filter(Boolean)
-  ).size;
-
+  customers
+    .filter(r => ['ativo','activo'].includes(norm(cell(r,'estado'))))
+    .map(r => norm(cell(r,'Contador')))
+    .filter(Boolean)
+).size;
+  
   const ramais = new Set(
     customers.map(r => String(cell(r,'ramal')).trim()).filter(Boolean)
   ).size;
