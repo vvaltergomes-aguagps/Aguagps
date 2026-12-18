@@ -338,6 +338,38 @@ small{color:#65756d}
 </section>
 <p class="muted">A consulta funciona sem Internet depois de a aplicação estar instalada e os ficheiros importados. Para abrir o mapa externo poderá ser necessária ligação à Internet.</p>
     </div>
+
+<div id="page-mapa" class="page">
+  <section class="card">
+    <h2>Mapa geral</h2>
+
+    <p class="muted">
+      Visualização geográfica de clientes e ramais.
+    </p>
+
+    <div class="profile-actions">
+      <button id="gpsBtn">📍 A minha localização</button>
+    </div>
+
+    <h3>Contadores próximos</h3>
+
+    <label for="raioMapa">Raio de pesquisa</label>
+    <select id="raioMapa">
+      <option value="100">100 metros</option>
+      <option value="250" selected>250 metros</option>
+      <option value="500">500 metros</option>
+      <option value="1000">1 km</option>
+      <option value="2000">2 km</option>
+    </select>
+
+    <div id="mapaGeral" style="height:450px; width:100%; border-radius:12px; margin-top:15px;"></div>
+
+    <div id="mapaStatus" class="muted">
+      A aguardar localização GPS.
+    </div>
+  </section>
+</div>
+
 </main>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
