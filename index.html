@@ -669,7 +669,19 @@ estado.style.color = mesAtualizado ? 'green' : '#c07800';
 
 const proximaData = new Date(agora.getFullYear(), agora.getMonth() + 1, 1);
 
-data.textContent = 'Próxima atualização: ' +
+const datasImportacao = [dataClientes, dataCoordenadas]
+  .filter(Boolean)
+  .map(d => new Date(d));
+
+const ultimaData = datasImportacao.length
+  ? new Date(Math.max(...datasImportacao.map(d => d.getTime())))
+  : null;
+
+data.innerHTML =
+  (ultimaData
+    ? 'Última atualização: ' + ultimaData.toLocaleDateString('pt-PT')
+    : 'Ainda sem importações') +
+  '<br>Próxima atualização: ' +
   proximaData.toLocaleDateString('pt-PT');
   
   atualizarPainel();
