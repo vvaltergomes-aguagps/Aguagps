@@ -607,10 +607,35 @@ ficha.hidden = false;
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('searchField').addEventListener('change',render);
+
+function atualizarPainel(){
+  const total = customers.length;
+  const ativos = customers.filter(r =>
+    ['ativo','activo'].includes(norm(cell(r,'estado')))
+  ).length;
+
+  const anulados = total - ativos;
+
+  const contadores = new Set(
+    customers.map(r => norm(cell(r,'Contador'))).filter(Boolean)
+  ).size;
+
+  const ramais = new Set(
+    customers.map(r => String(cell(r,'ramal')).trim()).filter(Boolean)
+  ).size;
+
+  document.getElementById('statTotal').textContent = total.toLocaleString('pt-PT');
+  document.getElementById('statAtivos').textContent = ativos.toLocaleString('pt-PT');
+  document.getElementById('statAnulados').textContent = anulados.toLocaleString('pt-PT');
+  document.getElementById('statContadores').textContent = contadores.toLocaleString('pt-PT');
+  document.getElementById('statRamais').textContent = ramais.toLocaleString('pt-PT');
+}
   
 (async function iniciar() {
   customers = await load('customers') || [];
   locations = await load('locations') || [];
+  
+  atualizarPainel();
 
   indicePesquisa = customers.map(r => ({
     consumidor: norm(r._consumidor),
