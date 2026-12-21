@@ -296,6 +296,18 @@ small{color:#65756d}
 </div>
   </details>
 </section>
+    
+<section class="card">
+  <h2>🛡️ Cópia de segurança</h2>
+  <p class="muted">
+    Guarda uma cópia dos dados do ÁguaGPS para poderes recuperá-los futuramente.
+  </p>
+  <button id="backupBtn">Criar cópia de segurança</button>
+  <div id="backupStatus" class="status">
+    Ainda não foi criada nenhuma cópia.
+  </div>
+</section>
+
     </div>
   <div id="page-clientes" class="page">
 <section class="card">
@@ -385,6 +397,66 @@ let indiceRapido={};
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+
+  
+document.getElementById('backupBtn').addEventListener('click', async () => {
+  const estado = document.getElementById('backupStatus');
+
+  try {
+    estado.textContent = 'A preparar cópia de segurança...';
+
+    const db = await openDB();
+
+    const dados = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const store = tx.objectStore(STORE);
+
+      const chaves = store.getAllKeys();
+      const valores = store.getAll();
+
+      tx.oncomplete = () => {
+        resolve(chaves.result.map((chave, i) => ({
+          chave,
+          valor: valores.result[i]
+        })));
+      };
+
+      tx.onerror = () => reject(tx.error);
+    });
+
+    const backup = {
+      aplicacao: 'ÁguaGPS',
+      data: new Date().toISOString(),
+      versao: '1.2',
+      registos: dados
+    };
+
+    const ficheiro = new Blob(
+      [JSON.stringify(backup, null, 2)],
+      { type: 'application/json' }
+    );
+
+    const url = URL.createObjectURL(ficheiro);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'Aguagps_Backup_' +
+      new Date().toISOString().slice(0, 10) + '.json';
+
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    estado.textContent =
+      'Cópia de segurança criada com sucesso. ' +
+      dados.length + ' registos guardados.';
+
+    db.close();
+
+  } catch (erro) {
+    estado.textContent = 'Erro ao criar a cópia de segurança.';
+    console.error(erro);
+  }
+});
 
   
 function construirIndiceRapido(){
