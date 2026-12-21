@@ -322,6 +322,9 @@ small{color:#65756d}
 <div id="restoreStatus" class="status">
   Nenhum ficheiro selecionado.
 </div>
+  <button id="restoreBtn" style="display:none; margin-top:15px; background:#198754;">
+  Restaurar dados desta cópia
+</button>
 </section>
 
     </div>
@@ -410,6 +413,7 @@ const DB='aguagps-db', STORE='data';
 let customers=[], locations=[], selected=null;
 let indicePesquisa=[];
 let indiceRapido={};
+  let backupValidado = null;
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -480,6 +484,8 @@ document.getElementById('restoreFile').addEventListener('change', async e => {
   const ficheiro = e.target.files[0];
 
   if (!ficheiro) return;
+  backupValidado = null;
+document.getElementById('restoreBtn').style.display = 'none';
 
   try {
     estado.textContent = 'A verificar cópia de segurança...';
@@ -504,7 +510,8 @@ document.getElementById('restoreFile').addEventListener('change', async e => {
     if (!chavesValidas) {
       throw new Error('Estrutura dos registos inválida.');
     }
-
+backupValidado = backup;
+document.getElementById('restoreBtn').style.display = 'block';
     estado.textContent =
       'Cópia válida! ' + backup.registos.length +
       ' registos encontrados. Data: ' +
@@ -514,7 +521,56 @@ document.getElementById('restoreFile').addEventListener('change', async e => {
     estado.textContent = 'Não foi possível validar: ' + erro.message;
   }
 });
+document.getElementById('restoreBtn').addEventListener('click', async () => {
+  if (!backupValidado) {
+    alert('Seleciona e valida primeiro uma cópia de segurança.');
+    return;
+  }
 
+  const confirmar = confirm(
+    'ATENÇÃO!\n\n' +
+    'Vais substituir todos os dados atuais pelos dados da cópia de segurança.\n\n' +
+    'Registos a recuperar: ' + backupValidado.registos.length +
+    '\n\nQueres continuar?'
+  );
+
+  if (!confirmar) return;
+
+  const estado = document.getElementById('restoreStatus');
+  estado.textContent = 'A recuperar os dados...';
+
+  let db;
+
+  try {
+    db = await openDB();
+
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+
+      store.clear();
+
+      backupValidado.registos.forEach(registo => {
+        store.put(registo.valor, registo.chave);
+      });
+
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Restauro cancelado.'));
+    });
+
+    db.close();
+    estado.textContent = 'Restauro concluído. A atualizar a aplicação...';
+
+    setTimeout(() => location.reload(), 1000);
+
+  } catch (erro) {
+    if (db) db.close();
+
+    estado.textContent = 'Erro no restauro: ' + erro.message;
+    console.error(erro);
+  }
+});
 function construirIndiceRapido(){
   indiceRapido={};
 
