@@ -306,6 +306,22 @@ small{color:#65756d}
   <div id="backupStatus" class="status">
     Ainda não foi criada nenhuma cópia.
   </div>
+  <hr style="margin:20px 0;">
+
+<h3>♻️ Restaurar cópia de segurança</h3>
+
+<p class="muted">
+  Seleciona um ficheiro de backup do ÁguaGPS para verificar os dados.
+</p>
+
+<label class="filebtn secondary">
+  Selecionar cópia de segurança (.json)
+  <input id="restoreFile" type="file" accept=".json,application/json">
+</label>
+
+<div id="restoreStatus" class="status">
+  Nenhum ficheiro selecionado.
+</div>
 </section>
 
     </div>
@@ -459,6 +475,46 @@ document.getElementById('backupBtn').addEventListener('click', async () => {
 });
 
   
+document.getElementById('restoreFile').addEventListener('change', async e => {
+  const estado = document.getElementById('restoreStatus');
+  const ficheiro = e.target.files[0];
+
+  if (!ficheiro) return;
+
+  try {
+    estado.textContent = 'A verificar cópia de segurança...';
+
+    const texto = await ficheiro.text();
+    const backup = JSON.parse(texto);
+
+    if (
+      backup.aplicacao !== 'ÁguaGPS' ||
+      !Array.isArray(backup.registos) ||
+      !backup.data ||
+      !backup.versao
+    ) {
+      throw new Error('Ficheiro inválido ou incompatível.');
+    }
+
+    const chavesValidas = backup.registos.every(r =>
+      r && typeof r.chave === 'string' &&
+      Object.prototype.hasOwnProperty.call(r, 'valor')
+    );
+
+    if (!chavesValidas) {
+      throw new Error('Estrutura dos registos inválida.');
+    }
+
+    estado.textContent =
+      'Cópia válida! ' + backup.registos.length +
+      ' registos encontrados. Data: ' +
+      new Date(backup.data).toLocaleString('pt-PT');
+
+  } catch (erro) {
+    estado.textContent = 'Não foi possível validar: ' + erro.message;
+  }
+});
+
 function construirIndiceRapido(){
   indiceRapido={};
 
