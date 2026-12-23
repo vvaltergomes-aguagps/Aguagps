@@ -293,6 +293,10 @@ small{color:#65756d}
   <label class="filebtn">Importar clientes (.xlsx)<input id="clientsFile" type="file" accept=".xlsx,.xls"></label>
   <label class="filebtn secondary">Importar coordenadas (.xlsx)<input id="locationsFile" type="file" accept=".xlsx,.xls"></label>
   <div id="importStatus" class="status">Ainda não foram importados ficheiros.</div>
+  <div id="importPreview" class="card" style="display:none; margin-top:15px;">
+  <h3>Pré-visualização da importação</h3>
+  <div id="importPreviewContent"></div>
+</div>
 </div>
   </details>
 </section>
@@ -414,6 +418,7 @@ let customers=[], locations=[], selected=null;
 let indicePesquisa=[];
 let indiceRapido={};
   let backupValidado = null;
+  let customerEdits = {};
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -608,38 +613,335 @@ function construirIndiceRapido(){
   function norm(v){return String(v??'').trim().toLowerCase()}
 function cell(row,...keys){for(const k of keys){const found=Object.keys(row).find(x=>norm(x)===norm(k));if(found!==undefined)return row[found]}return ''}
 async function readExcel(file){if(!window.XLSX)throw new Error('A biblioteca Excel ainda não está disponível. Abre a aplicação com Internet e tenta novamente.');const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:'',raw:false})}
-document.getElementById('clientsFile').addEventListener('change',async e=>{
-  try{
-    const rows=await readExcel(e.target.files[0]);
+function validarExcelClientes(rows) {
+  const resultado = {
+    valido: true,
+    erros: [],
+    novos: 0,
+    existentes: 0,
+    colunasEmFalta: []
+  };
 
-    customers=rows.map(r=>({
-      ...r,
-      _ramal:String(cell(r,'ramal')).trim(),
-      _consumidor:String(cell(r,'consumidor')).trim()
-    }));
+  if (!rows.length) {
+    resultado.erros.push('O ficheiro não contém clientes.');
+    resultado.valido = false;
+    return resultado;
+  }
 
-    indicePesquisa=customers.map(r=>({
-      consumidor:norm(r._consumidor),
-      contador:norm(cell(r,'Contador','contador')),
-      nif:norm(cell(r,'nif')),
-      telefone:norm(cell(r,'telefone')),
-      nome:norm(cell(r,'nome')),
-      morada:norm([
-        cell(r,'rua'),
-        cell(r,'npo'),
-        cell(r,'localidade'),
-        cell(r,'lugar')
+  const cabecalhos = Object.keys(rows[0]).map(norm);
+
+  if (!cabecalhos.includes('consumidor')) {
+    resultado.erros.push('Falta a coluna consumidor.');
+    resultado.valido = false;
+    return resultado;
+  }
+
+  const colunas = [
+    'consumidor', 'estado', 'nome', 'rua', 'npo',
+    'npo_obs', 'lugar', 'telefone', 'nif',
+    'contador', 'contador_marca', 'dn', 'san',
+    'ramal', 'contador_local'
+  ];
+
+  resultado.colunasEmFalta = colunas.filter(
+    c => !cabecalhos.includes(norm(c))
+  );
+
+  const vistos = new Set();
+  const existentes = new Set(
+    customers.map(r => norm(r._consumidor || cell(r, 'consumidor')))
+      .filter(Boolean)
+  );
+
+  rows.forEach((r, i) => {
+    const numero = String(cell(r, 'consumidor')).trim();
+    const chave = norm(numero);
+
+    if (!chave) {
+      resultado.erros.push(
+        'Linha ' + (i + 2) + ': número de consumidor vazio.'
+      );
+      return;
+    }
+
+    if (vistos.has(chave)) {
+      resultado.erros.push(
+        'Número de consumidor duplicado: ' + numero
+      );
+      return;
+    }
+
+    vistos.add(chave);
+
+    if (existentes.has(chave)) {
+      resultado.existentes++;
+    } else {
+      resultado.novos++;
+    }
+  });
+
+  resultado.valido = resultado.erros.length === 0;
+
+  return resultado;
+}
+function compararClientesExcel(rows) {
+  const campos = [
+    'estado', 'nome', 'rua', 'npo', 'npo_obs', 'lugar',
+    'telefone', 'contador', 'contador_marca', 'dn', 'san',
+    'ramal', 'contador_local'
+  ];
+
+  const existentes = new Map(
+    customers.map(r => [
+      norm(r._consumidor || cell(r, 'consumidor')),
+      r
+    ])
+  );
+  const diferencas = [];
+
+  rows.forEach(novo => {
+    const numero = norm(cell(novo, 'consumidor'));
+    const atual = existentes.get(numero);
+    if (!atual) return;
+
+    campos.forEach(campo => {
+      // Uma coluna ausente no Excel nunca pode apagar dados existentes.
+      const chaveExcel = Object.keys(novo).find(k => norm(k) === norm(campo));
+      if (chaveExcel === undefined) return;
+
+      const valorAtual = String(cell(atual, campo)).trim();
+      const valorNovo = String(novo[chaveExcel] ?? '').trim();
+      if (norm(valorAtual) !== norm(valorNovo)) {
+        diferencas.push({
+          consumidor: numero,
+          campo,
+          atual: valorAtual,
+          novo: valorNovo,
+          manual: !!(customerEdits[numero] && customerEdits[numero][campo])
+        });
+      }
+    });
+  });
+  return diferencas;
+}
+
+let clientesPendentesImportacao = null;
+let diferencasPendentesImportacao = [];
+
+function mostrarPreVisualizacao(resultado, total) {
+  const caixa = document.getElementById('importPreview');
+  const conteudo = document.getElementById('importPreviewContent');
+  caixa.style.display = 'block';
+  conteudo.innerHTML = '';
+
+  const resumo = document.createElement('div');
+  resumo.innerHTML =
+    '<p><strong>Registos no Excel:</strong> ' + total + '</p>' +
+    '<p><strong>Clientes novos:</strong> ' + resultado.novos + '</p>' +
+    '<p><strong>Clientes existentes:</strong> ' + resultado.existentes + '</p>' +
+    '<p><strong>Diferenças encontradas:</strong> ' + diferencasPendentesImportacao.length + '</p>';
+  conteudo.appendChild(resumo);
+
+  if (resultado.colunasEmFalta.length) {
+    const aviso = document.createElement('p');
+    aviso.textContent = 'Colunas em falta (os dados atuais serão mantidos): ' +
+      resultado.colunasEmFalta.join(', ');
+    conteudo.appendChild(aviso);
+  }
+
+  if (resultado.erros.length) {
+    const erros = document.createElement('div');
+    erros.style.color = '#c62828';
+    resultado.erros.forEach(erro => {
+      const linha = document.createElement('p');
+      linha.textContent = erro;
+      erros.appendChild(linha);
+    });
+    conteudo.appendChild(erros);
+  }
+
+  if (diferencasPendentesImportacao.length) {
+    const titulo = document.createElement('h4');
+    titulo.textContent = 'Alterações detetadas';
+    conteudo.appendChild(titulo);
+
+    const lista = document.createElement('div');
+    lista.style.maxHeight = '280px';
+    lista.style.overflowY = 'auto';
+
+    diferencasPendentesImportacao.forEach(d => {
+      const linha = document.createElement('p');
+      linha.style.borderBottom = '1px solid #ddd';
+      linha.style.padding = '6px 0';
+      linha.textContent = `Consumidor ${d.consumidor} · ${d.campo}: "${d.atual}" → "${d.novo}"` +
+        (d.manual ? ' · alteração manual: será pedida confirmação' : ' · atualização automática');
+      lista.appendChild(linha);
+    });
+    conteudo.appendChild(lista);
+  }
+
+  const estado = document.createElement('p');
+  estado.textContent = resultado.valido
+    ? 'Validação concluída. Revê os dados antes de importar.'
+    : 'Importação bloqueada. Corrige os erros antes de continuar.';
+  conteudo.appendChild(estado);
+
+  const botaoAnterior = document.getElementById('confirmClientsImport');
+  if (botaoAnterior) botaoAnterior.remove();
+
+  if (resultado.valido && clientesPendentesImportacao) {
+    const botao = document.createElement('button');
+    botao.id = 'confirmClientsImport';
+    botao.type = 'button';
+    botao.textContent = 'Confirmar importação';
+    botao.style.marginTop = '12px';
+    botao.addEventListener('click', importarClientesPendentes);
+    conteudo.appendChild(botao);
+  }
+}
+
+async function importarClientesPendentes() {
+  if (!Array.isArray(clientesPendentesImportacao)) {
+    alert('Não existe um ficheiro validado para importar.');
+    return;
+  }
+
+  const rows = clientesPendentesImportacao;
+  const diferencas = diferencasPendentesImportacao;
+  const novosClientes = [];
+  const clientesTrabalho = customers.map(r => ({ ...r }));
+  const edicoesTrabalho = JSON.parse(JSON.stringify(customerEdits || {}));
+  let atualizados = 0;
+  let ignoradosManuais = 0;
+
+  const porNumero = new Map(
+    clientesTrabalho.map(r => [norm(r._consumidor || cell(r, 'consumidor')), r])
+  );
+
+  rows.forEach(novo => {
+    const numeroOriginal = String(cell(novo, 'consumidor')).trim();
+    const numero = norm(numeroOriginal);
+    if (!numero) return;
+
+    const atual = porNumero.get(numero);
+    if (!atual) {
+      // O NIF é importado para clientes novos; o número fica fixado em _consumidor.
+      const registo = { ...novo, _consumidor: numeroOriginal };
+      novosClientes.push(registo);
+      porNumero.set(numero, registo);
+      return;
+    }
+
+    const camposPresentes = Object.keys(novo);
+    let alterou = false;
+
+    camposPresentes.forEach(chaveExcel => {
+      const campo = norm(chaveExcel);
+      if (['consumidor', 'nif'].includes(campo)) return;
+
+      const chaveAtual = Object.keys(atual).find(k => norm(k) === campo) || chaveExcel;
+      const valorNovo = novo[chaveExcel];
+
+      if (norm(atual[chaveAtual]) === norm(valorNovo)) return;
+
+      const marcadoManual = !!(edicoesTrabalho[numero] && edicoesTrabalho[numero][campo]);
+      if (marcadoManual) {
+        const autorizado = confirm(
+          `Consumidor ${numeroOriginal}\nCampo: ${chaveExcel}\n\n` +
+          `Valor atual: ${String(atual[chaveAtual] ?? '')}\n` +
+          `Valor novo: ${String(valorNovo ?? '')}\n\n` +
+          'Queres substituir o valor alterado manualmente pelo valor do Excel?'
+        );
+        if (!autorizado) {
+          ignoradosManuais++;
+          return;
+        }
+        delete edicoesTrabalho[numero][campo];
+        if (!Object.keys(edicoesTrabalho[numero]).length) delete edicoesTrabalho[numero];
+      }
+
+      atual[chaveAtual] = valorNovo;
+      alterou = true;
+    });
+
+    if (alterou) atualizados++;
+  });
+
+  const confirmacao = confirm(
+    'CONFIRMAR IMPORTAÇÃO\n\n' +
+    `Clientes novos: ${novosClientes.length}\n` +
+    `Clientes existentes com alterações: ${atualizados}\n` +
+    `Diferenças manuais não autorizadas: ${ignoradosManuais}\n\n` +
+    'Os clientes ausentes no Excel, fotografias e restantes dados internos serão preservados. Continuar?'
+  );
+  if (!confirmacao) return;
+
+  const botao = document.getElementById('confirmClientsImport');
+  if (botao) {
+    botao.disabled = true;
+    botao.textContent = 'A guardar...';
+  }
+
+  try {
+    const resultadoFinal = clientesTrabalho.concat(novosClientes);
+    await save('customers', resultadoFinal);
+    await save('customerEdits', edicoesTrabalho);
+    customerEdits = edicoesTrabalho;
+    await save('clientsImportDate', new Date().toISOString());
+
+    customers = resultadoFinal;
+    indicePesquisa = customers.map(r => ({
+      consumidor: norm(r._consumidor || cell(r, 'consumidor')),
+      contador: norm(cell(r, 'Contador', 'contador')),
+      nif: norm(cell(r, 'nif')),
+      telefone: norm(cell(r, 'telefone')),
+      nome: norm(cell(r, 'nome')),
+      morada: norm([
+        cell(r, 'rua'), cell(r, 'npo'),
+        cell(r, 'localidade'), cell(r, 'lugar')
       ].join(' '))
     }));
-
     construirIndiceRapido();
-    
-    await save('customers',customers);
-    await save('clientsImportDate',new Date().toISOString());
+    atualizarPainel();
     status();
     render();
 
-  }catch(err){
+    document.getElementById('importStatus').textContent =
+      `Importação concluída: ${novosClientes.length} novos, ${atualizados} atualizados.`;
+    document.getElementById('importPreview').style.display = 'none';
+    clientesPendentesImportacao = null;
+    diferencasPendentesImportacao = [];
+    document.getElementById('clientsFile').value = '';
+  } catch (erro) {
+    if (botao) {
+      botao.disabled = false;
+      botao.textContent = 'Tentar guardar novamente';
+    }
+    alert('Erro ao guardar a importação: ' + erro.message);
+  }
+}
+
+document.getElementById('clientsFile').addEventListener('change', async e => {
+  const ficheiro = e.target.files[0];
+  if (!ficheiro) return;
+
+  try {
+    const rows = await readExcel(ficheiro);
+    const resultado = validarExcelClientes(rows);
+
+    clientesPendentesImportacao = resultado.valido ? rows : null;
+    diferencasPendentesImportacao = resultado.valido
+      ? compararClientesExcel(rows)
+      : [];
+
+    mostrarPreVisualizacao(resultado, rows.length);
+    document.getElementById('importStatus').textContent =
+      resultado.valido
+        ? 'Ficheiro analisado. Revê as diferenças e confirma para importar.'
+        : 'Ficheiro com erros. Importação bloqueada.';
+  } catch (err) {
+    clientesPendentesImportacao = null;
+    diferencasPendentesImportacao = [];
     alert(err.message);
   }
 });
@@ -875,6 +1177,7 @@ document.getElementById('percentAnulados').textContent = percentAnulados + '%';
 (async function iniciar() {
   customers = await load('customers') || [];
   locations = await load('locations') || [];
+  customerEdits = await load('customerEdits') || {};
   const dataClientes = await load('clientsImportDate');
 const dataCoordenadas = await load('locationsImportDate');
 
