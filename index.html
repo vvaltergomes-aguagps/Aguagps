@@ -224,6 +224,20 @@ small{color:#65756d}
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+  .detail-edited {
+  background: #e8f2ff;
+  border-left: 4px solid #1976d2;
+  padding: 8px 10px;
+  margin: 5px 0;
+  border-radius: 5px;
+}
+
+.edit-label {
+  color: #1976d2;
+  font-size: 11px;
+  font-weight: bold;
+  margin-left: 6px;
+}
 </style>
 </head>
 <body>
@@ -1153,11 +1167,17 @@ function show(r, elemento){
 
   document.getElementById('detail').innerHTML = grupos.map(([titulo, campos]) => {
   const linhas = campos.map(k => {
-    const valor = String(cell(r,k) ?? '').trim();
-    if (!valor || ['.', '-'].includes(valor)) return '';
-    return `<div><b>${esc(k)}:</b> ${esc(valor)}</div>`;
-  }).join('');
+  const valor = String(cell(r,k) ?? '').trim();
+  if (!valor || ['.', '-'].includes(valor)) return '';
 
+  const numero = norm(r._consumidor);
+  const editado = customerEdits[numero]?.[norm(k)];
+
+  return `<div ${editado ? 'class="detail-edited"' : ''}>
+    <b>${esc(k)}:</b> ${esc(valor)}
+    ${editado ? '<span class="edit-label">EDITADO</span>' : ''}
+  </div>`;
+}).join('');
   return `<div class="detail-group"><h3>${titulo}</h3>${linhas}</div>`;
 }).join('') +
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
