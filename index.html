@@ -365,6 +365,19 @@ small{color:#65756d}
   </div>
 
   <div id="detail" class="detail"></div>
+  <div class="detail-group" id="internalNotes">
+  <h3>Observações internas</h3>
+  <textarea
+    id="customerNotesText"
+    rows="4"
+    placeholder="Escreve aqui as tuas notas sobre este cliente..."
+    style="width:100%;box-sizing:border-box;padding:10px;"
+  ></textarea>
+  <button id="saveNotesBtn" type="button">
+    Guardar observações
+  </button>
+  <span id="notesStatus" class="muted"></span>
+</div>
 
   <div class="profile-actions">
     <button id="mapBtn">Abrir localização no mapa</button>
@@ -419,6 +432,7 @@ let indicePesquisa=[];
 let indiceRapido={};
   let backupValidado = null;
   let customerEdits = {};
+  let customerNotes = {};
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -1131,6 +1145,22 @@ function show(r, elemento){
   return `<div class="detail-group"><h3>${titulo}</h3>${linhas}</div>`;
 }).join('') +
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
+  const numeroCliente = norm(r._consumidor);
+
+const campoNotas = document.getElementById('customerNotesText');
+const estadoNotas = document.getElementById('notesStatus');
+
+campoNotas.value = customerNotes[numeroCliente] || '';
+
+document.getElementById('saveNotesBtn').onclick = async () => {
+  try {
+    customerNotes[numeroCliente] = campoNotas.value;
+    await save('customerNotes', customerNotes);
+    estadoNotas.textContent = 'Observações guardadas.';
+  } catch (erro) {
+    estadoNotas.textContent = 'Erro ao guardar: ' + erro.message;
+  }
+};
   document.getElementById('mapBtn').onclick=()=>{
     const l=locationFor(selected);
     if(l) window.location.href=`https://www.google.com/maps?q=${l.lat},${l.lon}`;
@@ -1277,6 +1307,7 @@ document.getElementById('percentAnulados').textContent = percentAnulados + '%';
   customers = await load('customers') || [];
   locations = await load('locations') || [];
   customerEdits = await load('customerEdits') || {};
+  customerNotes = await load('customerNotes') || {};
   const dataClientes = await load('clientsImportDate');
 const dataCoordenadas = await load('locationsImportDate');
 
