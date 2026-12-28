@@ -772,9 +772,11 @@ function compararClientesExcel(rows) {
 let clientesPendentesImportacao = null;
 let diferencasPendentesImportacao = [];
 
+
 function mostrarPreVisualizacao(resultado, total) {
   const caixa = document.getElementById('importPreview');
   const conteudo = document.getElementById('importPreviewContent');
+
   caixa.style.display = 'block';
   conteudo.innerHTML = '';
 
@@ -783,12 +785,14 @@ function mostrarPreVisualizacao(resultado, total) {
     '<p><strong>Registos no Excel:</strong> ' + total + '</p>' +
     '<p><strong>Clientes novos:</strong> ' + resultado.novos + '</p>' +
     '<p><strong>Clientes existentes:</strong> ' + resultado.existentes + '</p>' +
-    '<p><strong>Diferenças encontradas:</strong> ' + diferencasPendentesImportacao.length + '</p>';
+    '<p><strong>Diferenças encontradas:</strong> ' +
+    diferencasPendentesImportacao.length + '</p>';
   conteudo.appendChild(resumo);
 
   if (resultado.colunasEmFalta.length) {
     const aviso = document.createElement('p');
-    aviso.textContent = 'Colunas em falta (os dados atuais serão mantidos): ' +
+    aviso.textContent =
+      'Colunas em falta (os dados atuais serão mantidos): ' +
       resultado.colunasEmFalta.join(', ');
     conteudo.appendChild(aviso);
   }
@@ -796,37 +800,86 @@ function mostrarPreVisualizacao(resultado, total) {
   if (resultado.erros.length) {
     const erros = document.createElement('div');
     erros.style.color = '#c62828';
+
     resultado.erros.forEach(erro => {
       const linha = document.createElement('p');
       linha.textContent = erro;
       erros.appendChild(linha);
     });
+
     conteudo.appendChild(erros);
   }
 
   if (diferencasPendentesImportacao.length) {
     const titulo = document.createElement('h4');
-    titulo.textContent = 'Alterações detetadas';
+    titulo.textContent = 'Revisão das alterações';
     conteudo.appendChild(titulo);
 
-    const lista = document.createElement('div');
-    lista.style.maxHeight = '280px';
-    lista.style.overflowY = 'auto';
+    const tabela = document.createElement('div');
+    tabela.style.overflowX = 'auto';
 
-    diferencasPendentesImportacao.forEach(d => {
-      const linha = document.createElement('p');
-      linha.style.borderBottom = '1px solid #ddd';
-      linha.style.padding = '6px 0';
-      linha.textContent = `Consumidor ${d.consumidor} · ${d.campo}: "${d.atual}" → "${d.novo}"` +
-        (d.manual ? ' · alteração manual: será pedida confirmação' : ' · atualização automática');
-      lista.appendChild(linha);
+    const tabelaHTML = document.createElement('table');
+    tabelaHTML.style.width = '100%';
+    tabelaHTML.style.borderCollapse = 'collapse';
+
+    const cabecalho = document.createElement('tr');
+
+    ['Consumidor', 'Campo', 'Valor atual', 'Valor Excel', 'Decisão']
+      .forEach(texto => {
+        const th = document.createElement('th');
+        th.textContent = texto;
+        th.style.padding = '8px';
+        th.style.borderBottom = '2px solid #999';
+        cabecalho.appendChild(th);
+      });
+
+    tabelaHTML.appendChild(cabecalho);
+
+    diferencasPendentesImportacao.forEach((d, i) => {
+      const linha = document.createElement('tr');
+
+      [d.consumidor, d.campo, d.atual, d.novo].forEach(valor => {
+        const td = document.createElement('td');
+        td.textContent = valor || '(vazio)';
+        td.style.padding = '8px';
+        td.style.borderBottom = '1px solid #ddd';
+        linha.appendChild(td);
+      });
+
+      const decisao = document.createElement('td');
+      decisao.style.padding = '8px';
+
+      if (d.manual) {
+        const select = document.createElement('select');
+        select.dataset.indice = i;
+        select.style.maxWidth = '150px';
+
+        [
+          { value: 'manter', label: 'Manter atual' },
+          { value: 'aceitar', label: 'Aceitar Excel' }
+        ].forEach(opcao => {
+          const option = document.createElement('option');
+          option.value = opcao.value;
+          option.textContent = opcao.label;
+          select.appendChild(option);
+        });
+
+        decisao.appendChild(select);
+      } else {
+        decisao.textContent = 'Atualização automática';
+      }
+
+      linha.appendChild(decisao);
+      tabelaHTML.appendChild(linha);
     });
-    conteudo.appendChild(lista);
+
+    tabela.appendChild(tabelaHTML);
+    conteudo.appendChild(tabela);
   }
 
   const estado = document.createElement('p');
   estado.textContent = resultado.valido
-    ? 'Validação concluída. Revê os dados antes de importar.'
+    ? 'Revê as alterações antes de confirmar a importação.'
     : 'Importação bloqueada. Corrige os erros antes de continuar.';
   conteudo.appendChild(estado);
 
@@ -844,6 +897,8 @@ function mostrarPreVisualizacao(resultado, total) {
   }
 }
 
+
+
 async function importarClientesPendentes() {
   if (!Array.isArray(clientesPendentesImportacao)) {
     alert('Não existe um ficheiro validado para importar.');
@@ -851,15 +906,31 @@ async function importarClientesPendentes() {
   }
 
   const rows = clientesPendentesImportacao;
-  const diferencas = diferencasPendentesImportacao;
   const novosClientes = [];
   const clientesTrabalho = customers.map(r => ({ ...r }));
   const edicoesTrabalho = JSON.parse(JSON.stringify(customerEdits || {}));
+
   let atualizados = 0;
   let ignoradosManuais = 0;
 
+  // Recolhe as decisões escolhidas na tabela.
+  const decisoes = diferencasPendentesImportacao.map((d, i) => {
+    const select = document.querySelector(
+      `select[data-indice="${i}"]`
+    );
+
+    return {
+      consumidor: norm(d.consumidor),
+      campo: norm(d.campo),
+      decisao: select ? select.value : 'manter'
+    };
+  });
+
   const porNumero = new Map(
-    clientesTrabalho.map(r => [norm(r._consumidor || cell(r, 'consumidor')), r])
+    clientesTrabalho.map(r => [
+      norm(r._consumidor || cell(r, 'consumidor')),
+      r
+    ])
   );
 
   rows.forEach(novo => {
@@ -868,40 +939,49 @@ async function importarClientesPendentes() {
     if (!numero) return;
 
     const atual = porNumero.get(numero);
+
     if (!atual) {
-      // O NIF é importado para clientes novos; o número fica fixado em _consumidor.
       const registo = { ...novo, _consumidor: numeroOriginal };
       novosClientes.push(registo);
       porNumero.set(numero, registo);
       return;
     }
 
-    const camposPresentes = Object.keys(novo);
     let alterou = false;
 
-    camposPresentes.forEach(chaveExcel => {
+    Object.keys(novo).forEach(chaveExcel => {
       const campo = norm(chaveExcel);
+
       if (['consumidor', 'nif'].includes(campo)) return;
 
-      const chaveAtual = Object.keys(atual).find(k => norm(k) === campo) || chaveExcel;
+      const chaveAtual =
+        Object.keys(atual).find(k => norm(k) === campo) || chaveExcel;
+
       const valorNovo = novo[chaveExcel];
 
       if (norm(atual[chaveAtual]) === norm(valorNovo)) return;
 
-      const marcadoManual = !!(edicoesTrabalho[numero] && edicoesTrabalho[numero][campo]);
+      const marcadoManual = !!(
+        edicoesTrabalho[numero] &&
+        edicoesTrabalho[numero][campo]
+      );
+
       if (marcadoManual) {
-        const autorizado = confirm(
-          `Consumidor ${numeroOriginal}\nCampo: ${chaveExcel}\n\n` +
-          `Valor atual: ${String(atual[chaveAtual] ?? '')}\n` +
-          `Valor novo: ${String(valorNovo ?? '')}\n\n` +
-          'Queres substituir o valor alterado manualmente pelo valor do Excel?'
+        const decisao = decisoes.find(d =>
+          d.consumidor === numero && d.campo === campo
         );
-        if (!autorizado) {
+
+        // Sem autorização explícita, conserva sempre o valor manual.
+        if (!decisao || decisao.decisao !== 'aceitar') {
           ignoradosManuais++;
           return;
         }
+
         delete edicoesTrabalho[numero][campo];
-        if (!Object.keys(edicoesTrabalho[numero]).length) delete edicoesTrabalho[numero];
+
+        if (!Object.keys(edicoesTrabalho[numero]).length) {
+          delete edicoesTrabalho[numero];
+        }
       }
 
       atual[chaveAtual] = valorNovo;
@@ -914,13 +994,15 @@ async function importarClientesPendentes() {
   const confirmacao = confirm(
     'CONFIRMAR IMPORTAÇÃO\n\n' +
     `Clientes novos: ${novosClientes.length}\n` +
-    `Clientes existentes com alterações: ${atualizados}\n` +
-    `Diferenças manuais não autorizadas: ${ignoradosManuais}\n\n` +
-    'Os clientes ausentes no Excel, fotografias e restantes dados internos serão preservados. Continuar?'
+    `Clientes existentes atualizados: ${atualizados}\n` +
+    `Alterações manuais mantidas: ${ignoradosManuais}\n\n` +
+    'As observações internas e os restantes dados internos serão preservados. Continuar?'
   );
+
   if (!confirmacao) return;
 
   const botao = document.getElementById('confirmClientsImport');
+
   if (botao) {
     botao.disabled = true;
     botao.textContent = 'A guardar...';
@@ -928,12 +1010,14 @@ async function importarClientesPendentes() {
 
   try {
     const resultadoFinal = clientesTrabalho.concat(novosClientes);
+
     await save('customers', resultadoFinal);
     await save('customerEdits', edicoesTrabalho);
     customerEdits = edicoesTrabalho;
     await save('clientsImportDate', new Date().toISOString());
 
     customers = resultadoFinal;
+
     indicePesquisa = customers.map(r => ({
       consumidor: norm(r._consumidor || cell(r, 'consumidor')),
       contador: norm(cell(r, 'Contador', 'contador')),
@@ -945,6 +1029,7 @@ async function importarClientesPendentes() {
         cell(r, 'localidade'), cell(r, 'lugar')
       ].join(' '))
     }));
+
     construirIndiceRapido();
     atualizarPainel();
     status();
@@ -952,15 +1037,18 @@ async function importarClientesPendentes() {
 
     document.getElementById('importStatus').textContent =
       `Importação concluída: ${novosClientes.length} novos, ${atualizados} atualizados.`;
+
     document.getElementById('importPreview').style.display = 'none';
     clientesPendentesImportacao = null;
     diferencasPendentesImportacao = [];
     document.getElementById('clientsFile').value = '';
+
   } catch (erro) {
     if (botao) {
       botao.disabled = false;
       botao.textContent = 'Tentar guardar novamente';
     }
+
     alert('Erro ao guardar a importação: ' + erro.message);
   }
 }
