@@ -365,18 +365,10 @@ small{color:#65756d}
   </div>
 
   <div id="detail" class="detail"></div>
-  <div class="detail-group" id="internalNotes">
-  <h3>Observações internas</h3>
-  <textarea
-    id="customerNotesText"
-    rows="4"
-    placeholder="Escreve aqui as tuas notas sobre este cliente..."
-    style="width:100%;box-sizing:border-box;padding:10px;"
-  ></textarea>
-  <button id="saveNotesBtn" type="button">
-    Guardar observações
+  <div class="detail-group">
+  <button id="openNotesBtn" type="button">
+    📝 Abrir observações internas
   </button>
-  <span id="notesStatus" class="muted"></span>
 </div>
 
   <div class="profile-actions">
@@ -387,7 +379,31 @@ small{color:#65756d}
 </section>
 <p class="muted">A consulta funciona sem Internet depois de a aplicação estar instalada e os ficheiros importados. Para abrir o mapa externo poderá ser necessária ligação à Internet.</p>
     </div>
+<div id="page-observacoes" class="page">
+  <section class="card">
+    <h2>📝 Observações internas</h2>
 
+    <p>
+      Consumidor n.º <strong id="notesConsumer"></strong>
+    </p>
+
+    <h3 id="notesClientName"></h3>
+
+    <textarea
+      id="customerNotesPageText"
+      rows="12"
+      placeholder="Escreve aqui as observações deste cliente..."
+      style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;"
+    ></textarea>
+
+    <div class="profile-actions">
+      <button id="saveNotesPageBtn">Guardar observações</button>
+      <button id="backNotesBtn" class="secondary">Voltar à ficha</button>
+    </div>
+
+    <p id="notesPageStatus" class="muted"></p>
+  </section>
+</div>
 <div id="page-mapa" class="page">
   <section class="card">
     <h2>Mapa geral</h2>
@@ -1145,21 +1161,38 @@ function show(r, elemento){
   return `<div class="detail-group"><h3>${titulo}</h3>${linhas}</div>`;
 }).join('') +
 `<div class="detail-group"><h3>Georreferenciação</h3><div><b>Coordenadas:</b> ${location ? `${location.lat}, ${location.lon}` : 'Sem coordenadas'}</div></div>`;
-  const numeroCliente = norm(r._consumidor);
+  document.getElementById('openNotesBtn').onclick = () => {
+  document.getElementById('notesConsumer').textContent = r._consumidor;
+  document.getElementById('notesClientName').textContent = cell(r, 'nome');
+  document.getElementById('customerNotesPageText').value =
+    customerNotes[norm(r._consumidor)] || '';
 
-const campoNotas = document.getElementById('customerNotesText');
-const estadoNotas = document.getElementById('notesStatus');
+  document.getElementById('notesPageStatus').textContent = '';
 
-campoNotas.value = customerNotes[numeroCliente] || '';
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  document.getElementById('page-observacoes').style.display = 'block';
+};
+ document.getElementById('saveNotesPageBtn').onclick = async () => {
+  const numero = norm(selected._consumidor);
 
-document.getElementById('saveNotesBtn').onclick = async () => {
   try {
-    customerNotes[numeroCliente] = campoNotas.value;
+    customerNotes[numero] =
+      document.getElementById('customerNotesPageText').value;
+
     await save('customerNotes', customerNotes);
-    estadoNotas.textContent = 'Observações guardadas.';
+
+    document.getElementById('notesPageStatus').textContent =
+      'Observações guardadas com sucesso.';
   } catch (erro) {
-    estadoNotas.textContent = 'Erro ao guardar: ' + erro.message;
+    document.getElementById('notesPageStatus').textContent =
+      'Erro ao guardar: ' + erro.message;
   }
+};
+
+document.getElementById('backNotesBtn').onclick = () => {
+  document.getElementById('page-observacoes').style.display = 'none';
+  document.getElementById('page-clientes').style.display = 'block';
+  document.getElementById('detailCard').hidden = false;
 };
   document.getElementById('mapBtn').onclick=()=>{
     const l=locationFor(selected);
