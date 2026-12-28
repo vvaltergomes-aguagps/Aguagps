@@ -1140,6 +1140,105 @@ function show(r, elemento){
 elemento.insertAdjacentElement('afterend', ficha);
 ficha.hidden = false;
 }
+  document.getElementById('editBtn').onclick = () => {
+  if (!selected) return;
+
+  const campos = [
+    ['nome', 'Nome'],
+    ['telefone', 'Telefone'],
+    ['rua', 'Rua'],
+    ['npo', 'N.º de porta'],
+    ['localidade', 'Localidade'],
+    ['lugar', 'Lugar'],
+    ['npo_obs', 'Observações da morada'],
+    ['Contador', 'Contador'],
+    ['contador_marca', 'Marca'],
+    ['DN', 'DN'],
+    ['Data Fabrico', 'Data de fabrico'],
+    ['san', 'Sistema']
+  ];
+
+  const detalhe = document.getElementById('detail');
+
+  detalhe.innerHTML = `
+    <h3>Editar ficha</h3>
+    ${campos.map(([chave, titulo], i) => `
+      <label style="display:block;margin:10px 0;">
+        ${titulo}
+        <input data-edit-index="${i}"
+          value="${esc(cell(selected, chave))}"
+          style="width:100%;padding:9px;box-sizing:border-box;">
+      </label>
+    `).join('')}
+    <button id="saveEditBtn">Guardar alterações</button>
+    <button id="cancelEditBtn" class="secondary">Cancelar</button>
+  `;
+
+  document.getElementById('cancelEditBtn').onclick = () => {
+    const ficha = document.getElementById('detailCard');
+    const elemento = document.querySelector(
+      `.result[data-index="${customers.indexOf(selected)}"]`
+    );
+    if (elemento) show(selected, elemento);
+    else ficha.hidden = true;
+  };
+
+  document.getElementById('saveEditBtn').onclick = async () => {
+    const numero = norm(selected._consumidor);
+    const alteracoes = {};
+
+    campos.forEach(([chave], i) => {
+      const valor = detalhe.querySelector(
+        `[data-edit-index="${i}"]`
+      ).value.trim();
+
+      const chaveReal = Object.keys(selected)
+        .find(k => norm(k) === norm(chave)) || chave;
+
+      if (String(selected[chaveReal] ?? '') !== valor) {
+        alteracoes[chaveReal] = valor;
+      }
+    });
+
+    try {
+      Object.assign(selected, alteracoes);
+
+      customerEdits[numero] = customerEdits[numero] || {};
+
+      Object.keys(alteracoes).forEach(chave => {
+        customerEdits[numero][norm(chave)] = true;
+      });
+
+      await save('customers', customers);
+      await save('customerEdits', customerEdits);
+
+      indicePesquisa = customers.map(r => ({
+        consumidor: norm(r._consumidor || cell(r, 'consumidor')),
+        contador: norm(cell(r, 'Contador', 'contador')),
+        nif: norm(cell(r, 'nif')),
+        telefone: norm(cell(r, 'telefone')),
+        nome: norm(cell(r, 'nome')),
+        morada: norm([
+          cell(r, 'rua'), cell(r, 'npo'),
+          cell(r, 'localidade'), cell(r, 'lugar')
+        ].join(' '))
+      }));
+
+      construirIndiceRapido();
+      render();
+
+      const elemento = document.querySelector(
+        `.result[data-index="${customers.indexOf(selected)}"]`
+      );
+
+      if (elemento) show(selected, elemento);
+
+      alert('Ficha atualizada com sucesso.');
+    } catch (erro) {
+      alert('Erro ao guardar: ' + erro.message);
+    }
+  };
+};
 document.getElementById('closeBtn').onclick=()=>document.getElementById('detailCard').hidden=true;
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('searchField').addEventListener('change',render);
