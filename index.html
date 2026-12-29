@@ -773,6 +773,7 @@ let clientesPendentesImportacao = null;
 let diferencasPendentesImportacao = [];
 
 
+
 function mostrarPreVisualizacao(resultado, total) {
   const caixa = document.getElementById('importPreview');
   const conteudo = document.getElementById('importPreviewContent');
@@ -784,9 +785,10 @@ function mostrarPreVisualizacao(resultado, total) {
   resumo.innerHTML =
     '<p><strong>Registos no Excel:</strong> ' + total + '</p>' +
     '<p><strong>Clientes novos:</strong> ' + resultado.novos + '</p>' +
-    '<p><strong>Clientes existentes:</strong> ' + resultado.existentes + '</p>' +
+    '<p><strong>Clientes existentes:</strong> ' + resultado.existents + '</p>' +
     '<p><strong>Diferenças encontradas:</strong> ' +
     diferencasPendentesImportacao.length + '</p>';
+
   conteudo.appendChild(resumo);
 
   if (resultado.colunasEmFalta.length) {
@@ -811,52 +813,69 @@ function mostrarPreVisualizacao(resultado, total) {
   }
 
   if (diferencasPendentesImportacao.length) {
-    const titulo = document.createElement('h4');
+    const titulo = document.createElement('h3');
     titulo.textContent = 'Revisão das alterações';
     conteudo.appendChild(titulo);
 
-    const tabela = document.createElement('div');
-    tabela.style.overflowX = 'auto';
-
-    const tabelaHTML = document.createElement('table');
-    tabelaHTML.style.width = '100%';
-    tabelaHTML.style.borderCollapse = 'collapse';
-
-    const cabecalho = document.createElement('tr');
-
-    ['Consumidor', 'Campo', 'Valor atual', 'Valor Excel', 'Decisão']
-      .forEach(texto => {
-        const th = document.createElement('th');
-        th.textContent = texto;
-        th.style.padding = '8px';
-        th.style.borderBottom = '2px solid #999';
-        cabecalho.appendChild(th);
-      });
-
-    tabelaHTML.appendChild(cabecalho);
-
     diferencasPendentesImportacao.forEach((d, i) => {
-      const linha = document.createElement('tr');
+      const cartao = document.createElement('div');
+      cartao.style.border = '1px solid #ccc';
+      cartao.style.borderRadius = '10px';
+      cartao.style.padding = '12px';
+      cartao.style.marginBottom = '12px';
+      cartao.style.background = '#fff';
+      cartao.style.color = '#222';
+      cartao.style.overflowWrap = 'anywhere';
 
-      [d.consumidor, d.campo, d.atual, d.novo].forEach(valor => {
-        const td = document.createElement('td');
-        td.textContent = valor || '(vazio)';
-        td.style.padding = '8px';
-        td.style.borderBottom = '1px solid #ddd';
-        linha.appendChild(td);
-      });
+      const consumidor = document.createElement('p');
+      consumidor.innerHTML = '<strong>Consumidor:</strong> ';
+      consumidor.appendChild(document.createTextNode(d.consumidor));
+      cartao.appendChild(consumidor);
 
-      const decisao = document.createElement('td');
-      decisao.style.padding = '8px';
+      const campo = document.createElement('p');
+      campo.innerHTML = '<strong>Campo:</strong> ';
+      campo.appendChild(document.createTextNode(d.campo));
+      cartao.appendChild(campo);
 
       if (d.manual) {
+        const etiqueta = document.createElement('p');
+        etiqueta.textContent = 'EDITADO MANUALMENTE';
+        etiqueta.style.color = '#1565c0';
+        etiqueta.style.fontWeight = 'bold';
+        cartao.appendChild(etiqueta);
+      } else {
+        const etiqueta = document.createElement('p');
+        etiqueta.textContent = 'ATUALIZAÇÃO AUTOMÁTICA';
+        etiqueta.style.color = '#287a43';
+        etiqueta.style.fontWeight = 'bold';
+        cartao.appendChild(etiqueta);
+      }
+
+      const atual = document.createElement('p');
+      atual.innerHTML = '<strong>Valor atual:</strong> ';
+      atual.appendChild(document.createTextNode(d.atual || '(vazio)'));
+      cartao.appendChild(atual);
+
+      const novo = document.createElement('p');
+      novo.innerHTML = '<strong>Valor novo do Excel:</strong> ';
+      novo.appendChild(document.createTextNode(d.novo || '(vazio)'));
+      cartao.appendChild(novo);
+
+      if (d.manual) {
+        const pergunta = document.createElement('p');
+        pergunta.textContent = 'O que pretendes fazer?';
+        pergunta.style.fontWeight = 'bold';
+        cartao.appendChild(pergunta);
+
         const select = document.createElement('select');
         select.dataset.indice = i;
-        select.style.maxWidth = '150px';
+        select.style.width = '100%';
+        select.style.padding = '10px';
+        select.style.fontSize = '16px';
 
         [
-          { value: 'manter', label: 'Manter atual' },
-          { value: 'aceitar', label: 'Aceitar Excel' }
+          { value: 'manter', label: 'Manter valor atual' },
+          { value: 'aceitar', label: 'Aceitar valor do Excel' }
         ].forEach(opcao => {
           const option = document.createElement('option');
           option.value = opcao.value;
@@ -864,26 +883,26 @@ function mostrarPreVisualizacao(resultado, total) {
           select.appendChild(option);
         });
 
-        decisao.appendChild(select);
+        cartao.appendChild(select);
       } else {
-        decisao.textContent = 'Atualização automática';
+        const nota = document.createElement('p');
+        nota.textContent = 'Este campo será atualizado automaticamente.';
+        cartao.appendChild(nota);
       }
 
-      linha.appendChild(decisao);
-      tabelaHTML.appendChild(linha);
+      conteudo.appendChild(cartao);
     });
-
-    tabela.appendChild(tabelaHTML);
-    conteudo.appendChild(tabela);
   }
 
   const estado = document.createElement('p');
   estado.textContent = resultado.valido
-    ? 'Revê as alterações antes de confirmar a importação.'
+    ? 'Revê todas as alterações antes de confirmar a importação.'
     : 'Importação bloqueada. Corrige os erros antes de continuar.';
   conteudo.appendChild(estado);
 
-  const botaoAnterior = document.getElementById('confirmClientsImport');
+  const botaoAnterior =
+    document.getElementById('confirmClientsImport');
+
   if (botaoAnterior) botaoAnterior.remove();
 
   if (resultado.valido && clientesPendentesImportacao) {
@@ -896,7 +915,6 @@ function mostrarPreVisualizacao(resultado, total) {
     conteudo.appendChild(botao);
   }
 }
-
 
 
 async function importarClientesPendentes() {
