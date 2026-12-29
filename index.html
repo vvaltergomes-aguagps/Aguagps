@@ -465,6 +465,22 @@ let indiceRapido={};
   let customerNotes = {};
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 async function save(key,value){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+  async function saveMany(entries) {
+  const db = await openDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+
+    entries.forEach(([key, value]) => {
+      store.put(value, key);
+    });
+
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Gravação cancelada.'));
+  });
+}
 async function load(key){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 
   
@@ -785,7 +801,7 @@ function mostrarPreVisualizacao(resultado, total) {
   resumo.innerHTML =
     '<p><strong>Registos no Excel:</strong> ' + total + '</p>' +
     '<p><strong>Clientes novos:</strong> ' + resultado.novos + '</p>' +
-    '<p><strong>Clientes existentes:</strong> ' + resultado.existents + '</p>' +
+    '<p><strong>Clientes existentes:</strong> ' + (resultado.existentes ?? 0) + '</p>' +
     '<p><strong>Diferenças encontradas:</strong> ' +
     diferencasPendentesImportacao.length + '</p>';
 
@@ -967,7 +983,13 @@ async function importarClientesPendentes() {
 
     let alterou = false;
 
-    Object.keys(novo).forEach(chaveExcel => {
+    Object.keys(novo)
+  .filter(chaveExcel => [
+    'estado', 'nome', 'rua', 'npo', 'npo_obs', 'lugar',
+    'telefone', 'contador', 'contador_marca', 'dn', 'san',
+    'ramal', 'contador_local'
+  ].includes(norm(chaveExcel)))
+  .forEach(chaveExcel => {
       const campo = norm(chaveExcel);
 
       if (['consumidor', 'nif'].includes(campo)) return;
@@ -1029,10 +1051,13 @@ async function importarClientesPendentes() {
   try {
     const resultadoFinal = clientesTrabalho.concat(novosClientes);
 
-    await save('customers', resultadoFinal);
-    await save('customerEdits', edicoesTrabalho);
-    customerEdits = edicoesTrabalho;
-    await save('clientsImportDate', new Date().toISOString());
+    await saveMany([
+  ['customers', resultadoFinal],
+  ['customerEdits', edicoesTrabalho],
+  ['clientsImportDate', new Date().toISOString()]
+]);
+
+customerEdits = edicoesTrabalho;
 
     customers = resultadoFinal;
 
