@@ -238,6 +238,21 @@ small{color:#65756d}
   font-weight: bold;
   margin-left: 6px;
 }
+  
+.edit-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #1976d2;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
 </style>
 </head>
 <body>
@@ -1251,18 +1266,22 @@ const hits = candidatos
   .map(i => customers[i]);
 
 box.innerHTML = hits.length
-  ? hits.map(r => {
-      const estado = cell(r,'estado') || '';
-      const ativo = ['ativo','activo'].includes(norm(estado));
+ 
+const estado = cell(r,'estado') || '';
+const ativo = ['ativo','activa'].includes(norm(estado));
+const numero = norm(r._consumidor);
+const totalEdicoes = Object.keys(customerEdits[numero] || {}).length;
 
-      return `<div class="result" data-index="${customers.indexOf(r)}">
-        <div class="result-info">
-          <strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong>
-          <span>Consumidor n.º ${esc(r._consumidor)}</span>
-          <span>Contador: ${esc(cell(r,'Contador','contador'))}</span>
-        </div>
-        <span class="status ${ativo ? 'active' : 'inactive'}">${esc(estado)}</span>
-      </div>`;
+return `<div class="result" data-index="${customers.indexOf(r)}">
+  <div class="result-info">
+    <strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong>
+    <span>Consumidor n.º ${esc(r._consumidor)}</span>
+    <span>Contador: ${esc(cell(r,'Contador','contador'))}</span>
+    ${totalEdicoes ? `<span class="edit-count">${totalEdicoes}</span>` : ''}
+  </div>
+  <span class="status ${ativo ? 'active' : 'inactive'}">${esc(estado)}</span>
+</div>`;
+
     }).join('')
   : '<div class="empty">Não foram encontrados resultados.</div>';
 
