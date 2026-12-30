@@ -1268,7 +1268,7 @@ const hits = candidatos
 box.innerHTML = hits.length
   ? hits.map(r => { 
 const estado = cell(r,'estado') || '';
-const ativo = ['ativo','activa'].includes(norm(estado));
+const ativo = ['ativo', 'activo'].includes(norm(estado));
 const numero = norm(r._consumidor);
 const totalEdicoes = Object.keys(customerEdits[numero] || {}).length;
 
