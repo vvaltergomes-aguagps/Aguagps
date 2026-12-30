@@ -344,9 +344,34 @@ input[type=search] {
     justify-self: center;
   }
 }
+  /* Ecrã de abertura ÁguaGPS */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #102d4d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity .5s ease;
+}
+
+#splash-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#splash-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
 </style>
 </head>
 <body>
+  <div id="splash-screen">
+  <img src="aguagps-splash.png" alt="ÁguaGPS">
+</div>
 <header>
   <div class="brand">
     <span class="brand-icon">📍</span>
@@ -1893,6 +1918,25 @@ atualizarContadoresProximos();
     { enableHighAccuracy: true, timeout: 15000 }
   );
 });
+});
 
+// Encerrar o ecrã de abertura
+window.addEventListener('load', () => {
+  const splash = document.getElementById('splash-screen');
+
+  if (splash) {
+    setTimeout(() => {
+      splash.classList.add('hidden');
+
+      setTimeout(() => {
+        splash.remove();
+      }, 500);
+
+    }, 1200);
+  }
+}, { once: true });
+
+</script>
+</body></html>
 </script>
 </body></html>
