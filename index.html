@@ -1268,7 +1268,7 @@ const hits = candidatos
 box.innerHTML = hits.length
   ? hits.map(r => { 
 const estado = cell(r,'estado') || '';
-const ativo = ['ativo','activa','activo'].includes(norm(estado));
+const ativo = ['ativo','activa'].includes(norm(estado));
 const numero = norm(r._consumidor);
 const totalEdicoes = Object.keys(customerEdits[numero] || {}).length;
 
@@ -1606,6 +1606,41 @@ function distanciaMetros(lat1, lon1, lat2, lon2) {
 
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
+function abrirClienteDoMapa(numeroConsumidor) {
+  const numero = norm(numeroConsumidor);
+  const cliente = customers.find(r =>
+    norm(r._consumidor || cell(r, 'consumidor')) === numero
+  );
+
+  if (!cliente) {
+    document.getElementById('mapaStatus').textContent =
+      'Não foi possível localizar esse cliente na lista atual.';
+    return;
+  }
+
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  document.getElementById('page-clientes').style.display = 'block';
+  document.querySelectorAll('.main-nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.page === 'clientes');
+  });
+
+  document.getElementById('searchField').value = 'consumidor';
+  document.getElementById('search').value = String(cliente._consumidor || cell(cliente, 'consumidor'));
+  render();
+
+  const elemento = document.querySelector(
+    `.result[data-index="${customers.indexOf(cliente)}"]`
+  );
+
+  if (elemento) {
+    show(cliente, elemento);
+    document.getElementById('detailCard').scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }
+}
+
 function atualizarContadoresProximos() {
   if (!mapaGeral || !posicaoAtualGPS) return;
 
@@ -1661,12 +1696,27 @@ function atualizarContadoresProximos() {
     );
 
     const cor = temAtivo ? '#198754' : '#dc3545';
+    const distanciaTexto = grupo.distancia < 1000
+      ? `${Math.round(grupo.distancia)} m`
+      : `${(grupo.distancia / 1000).toFixed(2).replace('.', ',')} km`;
 
-    const conteudo = grupo.clientes.map(r =>
-      `<strong>${esc(cell(r, 'nome') || 'Cliente sem nome')}</strong><br>
-       Consumidor: ${esc(r._consumidor)}<br>
-       Estado: ${esc(cell(r, 'estado'))}`
-    ).join('<hr>');
+    const conteudo = `
+      <div style="min-width:190px;">
+        <strong>Distância: ${distanciaTexto}</strong>
+        <hr>
+        ${grupo.clientes.map(r => `
+          <div style="margin:8px 0;">
+            <strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong><br>
+            Consumidor: ${esc(r._consumidor)}<br>
+            Estado: ${esc(cell(r,'estado'))}<br>
+            <button type="button" class="abrir-cliente-mapa"
+              data-consumidor="${esc(r._consumidor)}"
+              style="margin-top:5px;padding:7px 10px;">
+              Abrir ficha
+            </button>
+          </div>
+        `).join('<hr>')}
+      </div>`;
 
     L.circleMarker([grupo.loc.lat, grupo.loc.lon], {
       radius: 8,
@@ -1697,6 +1747,16 @@ function iniciarMapaGeral() {
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
     }).addTo(mapaGeral);
+
+    mapaGeral.on('popupopen', evento => {
+      evento.popup.getElement()
+        .querySelectorAll('.abrir-cliente-mapa')
+        .forEach(botao => {
+          botao.addEventListener('click', () => {
+            abrirClienteDoMapa(botao.dataset.consumidor);
+          });
+        });
+    });
   }
 
   setTimeout(() => mapaGeral.invalidateSize(), 200);
