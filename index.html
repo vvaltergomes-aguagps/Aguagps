@@ -1266,7 +1266,7 @@ const hits = candidatos
   .map(i => customers[i]);
 
 box.innerHTML = hits.length
- 
+  ? hits.map(r => { 
 const estado = cell(r,'estado') || '';
 const ativo = ['ativo','activa'].includes(norm(estado));
 const numero = norm(r._consumidor);
@@ -1277,7 +1277,7 @@ return `<div class="result" data-index="${customers.indexOf(r)}">
     <strong>${esc(cell(r,'nome') || 'Cliente sem nome')}</strong>
     <span>Consumidor n.º ${esc(r._consumidor)}</span>
     <span>Contador: ${esc(cell(r,'Contador','contador'))}</span>
-    ${totalEdicoes ? `<span class="edit-count">${totalEdicoes}</span>` : ''}
+    ${totalEdicoes ? '<span class="edit-count">' + totalEdicoes + '</span>' : ''}
   </div>
   <span class="status ${ativo ? 'active' : 'inactive'}">${esc(estado)}</span>
 </div>`;
