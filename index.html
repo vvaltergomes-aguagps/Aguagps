@@ -307,6 +307,43 @@ input[type=search] {
   border-color: #dce8f2;
   background: #edf5fa;
 }
+  /* Ajuste dos cartões da visão geral */
+.dashboard-stats {
+  gap: 10px;
+}
+
+.stat-card {
+  min-height: 125px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stat-card span {
+  font-size: .82rem;
+  margin-bottom: 6px;
+}
+
+.stat-card strong {
+  font-size: 1.45rem;
+}
+
+.stat-card small {
+  margin-top: 3px;
+}
+
+@media (max-width: 700px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-card:last-child {
+    grid-column: 1 / -1;
+    width: calc(50% - 5px);
+    justify-self: center;
+  }
+}
 </style>
 </head>
 <body>
